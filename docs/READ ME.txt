@@ -1,0 +1,24 @@
+LLG MidiRip 0.1.1  -  audio to MIDI
+
+Everything is explained in "LLG MidiRip User Guide.pdf".
+
+INSTALL
+Run LLG_MidiRip_Setup.exe. It puts the plugin in the standard Windows VST3 folder:
+   C:\Program Files\Common Files\VST3\LLG MidiRip.vst3
+Then rescan plugins in your DAW and add LLG MidiRip to an AUDIO track.
+
+To remove it, use Windows Settings > Apps.
+
+USE
+1. Drop a stem on the window, or press Record and play your DAW.
+2. Pick what it is: Synth, Chords, Keys, Piano, Guitar, Strings, Bass, Lead, Vocal or Drums.
+3. Press Play and use the Audio / MIDI knob to compare.
+4. Drag the MIDI to a track.
+
+TIPS
+- Use single-instrument stems, not full mixes.
+- Pulsing or gated chords: try Chords first, then Synth.
+- Extra notes: lower Sensitivity or turn off "Catch every hit". Missing notes: raise Sensitivity.
+- A clip dragged from Ableton loses its warping. Use Record if the clip is warped.
+- Organs can come out an octave low, because many organ sounds really do sound an octave below the key.
+- Scroll to zoom, drag to move, double-click a note to delete it.

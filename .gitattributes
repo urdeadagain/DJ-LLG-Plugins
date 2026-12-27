@@ -1,0 +1,5 @@
+*.onnx binary
+*.bin binary
+*.pdf binary
+*.sh text eol=lf
+"docs/*.txt" -text

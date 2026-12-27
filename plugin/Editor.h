@@ -1,0 +1,20 @@
+#pragma once
+#include "Processor.h"
+
+// Palette read from the stylesheet of www.djllg.com
+namespace ui { const juce::Colour bg (0xff050505), panel (0xff101010), line (0xff263244), text (0xffffffff), dim (0xff9ca3af), hot (0xff00d4ff), hotOver (0xff3ce0ff), purple (0xff7a3cff), note (0xff00d4ff), key (0xff101010), onHot (0xff000000); }
+
+struct Look : juce::LookAndFeel_V4 {
+    Look(); void drawRotarySlider (juce::Graphics&, int, int, int, int, float, float, float, juce::Slider&) override; void drawButtonBackground (juce::Graphics&, juce::Button&, const juce::Colour&, bool, bool) override; juce::Font getTextButtonFont (juce::TextButton&, int) override { return juce::Font (14.f); } juce::Font getComboBoxFont (juce::ComboBox&) override { return juce::Font (14.f); }
+};
+
+class Roll : public juce::Component { public: explicit Roll (RipProcessor& q) : p (q) { setMouseCursor (juce::MouseCursor::NormalCursor); }
+    void paint (juce::Graphics&) override; void mouseDown (const juce::MouseEvent&) override; void mouseDrag (const juce::MouseEvent&) override; void mouseMove (const juce::MouseEvent&) override; void mouseExit (const juce::MouseEvent&) override { hover = -1; repaint(); } void mouseDoubleClick (const juce::MouseEvent&) override; void mouseWheelMove (const juce::MouseEvent&, const juce::MouseWheelDetails&) override; void fit(); void fitPitch(); void follow(); double view0 = 0, view1 = 10; std::function<void()> onOpen;
+private: RipProcessor& p; int lo = 36, hi = 84, hover = -1; double dragT = 0, dragV = 0; int waveH = 46, rulerH = 20, keysW = 44; juce::Rectangle<int> grid() const { return getLocalBounds().withTrimmedLeft (keysW).withTrimmedTop (rulerH + waveH); } float x (double t) const { auto g = grid(); return (float) (g.getX() + (t - view0) / (view1 - view0) * g.getWidth()); } double time (float px) const { auto g = grid(); return view0 + (px - g.getX()) / g.getWidth() * (view1 - view0); } float y (int n) const { auto g = grid(); return g.getBottom() - (float) (n - lo + 1) * (float) g.getHeight() / (float) (hi - lo + 1); } int hit (juce::Point<float>) const; };
+
+class DragStrip : public juce::Component { public: explicit DragStrip (RipProcessor& q) : p (q) { setMouseCursor (juce::MouseCursor::DraggingHandCursor); } void paint (juce::Graphics&) override; void mouseDrag (const juce::MouseEvent&) override; void mouseUp (const juce::MouseEvent&) override { going = false; } private: RipProcessor& p; bool going = false; };
+
+class RipEditor : public juce::AudioProcessorEditor, public juce::FileDragAndDropTarget, private juce::ChangeListener, private juce::Timer { public: explicit RipEditor (RipProcessor&); ~RipEditor() override; void paint (juce::Graphics&) override; void resized() override; bool isInterestedInFileDrag (const juce::StringArray&) override { return true; } void filesDropped (const juce::StringArray&, int, int) override; void fileDragEnter (const juce::StringArray&, int, int) override { over = true; repaint(); } void fileDragExit (const juce::StringArray&) override { over = false; repaint(); } bool keyPressed (const juce::KeyPress&) override;
+private: void changeListenerCallback (juce::ChangeBroadcaster*) override { sync(); } void timerCallback() override; void sync(); void open(); void exportMidi(); void push (bool decode);
+    RipProcessor& p; Look look; juce::TextButton openB { "Open audio" }, recB { "Record" }, playB { "Play" }, undoB { "Undo delete" }, cancelB { "Cancel" }, exportB { "Export MIDI" }; juce::OwnedArray<juce::TextButton> modes; Roll roll; DragStrip strip; juce::Slider sens, minN, len, quant, swing, blend, bpm; juce::Label lSens, lMin, lLen, lQ, lSw, lBlend, lGrid, lScale, lBpm; juce::ComboBox grid, root, scale; juce::ToggleButton host { "Host tempo" }, every { "Catch every hit" }; std::unique_ptr<juce::FileChooser> chooser; juce::TooltipWindow tips { this, 500 }; bool over = false, syncing = false; juce::String lastSource; size_t lastCount = 0; int lastMode = -1; juce::Rectangle<int> statusArea, prog;
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (RipEditor) };
