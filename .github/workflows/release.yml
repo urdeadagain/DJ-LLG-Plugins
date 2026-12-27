@@ -9,7 +9,7 @@ jobs:
     runs-on: ubuntu-24.04
     permissions: { contents: write, actions: read }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install build tools
         run: |
           sudo apt-get update -q
@@ -18,7 +18,7 @@ jobs:
         run: scripts/build.sh
       - name: Keep the unsigned installer
         id: unsigned
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with: { name: unsigned-installer, path: out/LLG_MidiRip_Setup.exe, if-no-files-found: error }
       # Runs only for release tags, and only once SignPath has approved the project and the settings below exist.
       - name: Sign with SignPath
@@ -35,7 +35,7 @@ jobs:
           output-artifact-directory: signed
       - name: Make the zip
         run: if [ -f signed/LLG_MidiRip_Setup.exe ]; then scripts/zip.sh signed; else scripts/zip.sh out; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: LLG_MidiRip_Windows, path: 'out/LLG_MidiRip_Windows.zip' }
       - name: Draft the release
         if: startsWith(github.ref, 'refs/tags/v')
