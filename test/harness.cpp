@@ -1,5 +1,9 @@
 #include "../plugin/Editor.h"
+#if JUCE_MAC
+ #include <CoreFoundation/CoreFoundation.h>
+#endif
 using namespace juce;
+static bool finished = false;
 struct T : Timer { RipProcessor p; std::unique_ptr<AudioProcessorEditor> e; int step = 0, wait = 0; String wav; int fails = 0;
     void ok (bool b, const String& s) { std::cout << (b ? "PASS " : "FAIL ") << s << std::endl; fails += ! b; }
     void shot (const String& n) { auto im = e->createComponentSnapshot (e->getLocalBounds()); File f (File::getCurrentWorkingDirectory().getChildFile (n)); f.deleteFile(); FileOutputStream o (f); PNGImageFormat().writeImageToStream (im, o); }
@@ -19,6 +23,16 @@ struct T : Timer { RipProcessor p; std::unique_ptr<AudioProcessorEditor> e; int 
             case 4: ok (p.notes.size() > 5, "piano notes " + String ((int) p.notes.size())); p.setMode ((int) rip::Mode::Bass); p.cancel(); break;
             case 5: ok (p.status == "Cancelled", "cancel: " + p.status); { p.setMode ((int) rip::Mode::Synth);
                 struct PH : AudioPlayHead { double q = 6; bool on = true; Optional<PositionInfo> getPosition() const override { PositionInfo i; i.setIsPlaying (on); i.setBpm (120.0); i.setPpqPosition (q); return i; } }; static PH ph; p.setPlayHead (&ph); p.arm (true); AudioFormatManager fm; fm.registerBasicFormats(); std::unique_ptr<AudioFormatReader> r (fm.createReaderFor (File (wav))); AudioBuffer<float> b (2, 512); MidiBuffer mm; for (int i = 0; i < 700; ++i) { r->read (&b, 0, 512, 44100 * 10 + i * 512, true, true); p.processBlock (b, mm); } ph.on = false; p.processBlock (b, mm); } break;
-            case 6: ok (p.sourceName == "Recorded take" && ! p.isArmed(), "recording finished by itself: " + String (p.seconds, 2) + " s"); ok (p.notes.size() > 5, "recorded take notes " + String ((int) p.notes.size())); p.loadFile (File ("/etc/hostname")); ok (p.status.contains ("could not"), p.status); e->setSize (1060, 560); shot ("s3.png"); break;
-            default: stopTimer(); e.reset(); std::cout << (fails ? "FAILED" : "ALL PASS") << std::endl; MessageManager::getInstance()->stopDispatchLoop(); } } };
-int main (int, char** v) { ScopedJuceInitialiser_GUI g; AudioProcessor::setTypeOfNextNewPlugin (AudioProcessor::wrapperType_VST3); T t; t.start (File::getCurrentWorkingDirectory().getChildFile (v[1]).getFullPathName()); MessageManager::getInstance()->runDispatchLoop(); return t.fails; }
+            case 6: ok (p.sourceName == "Recorded take" && ! p.isArmed(), "recording finished by itself: " + String (p.seconds, 2) + " s"); ok (p.notes.size() > 5, "recorded take notes " + String ((int) p.notes.size())); p.loadFile (File (File::getSpecialLocation (File::currentExecutableFile))); ok (p.status.contains ("could not"), p.status); e->setSize (1060, 560); shot ("s3.png"); break;
+            default: stopTimer(); e.reset(); std::cout << (fails ? "FAILED" : "ALL PASS") << std::endl; finished = true;
+               #if ! JUCE_MAC
+                MessageManager::getInstance()->stopDispatchLoop();
+               #endif
+            } } };
+int main (int, char** v) { ScopedJuceInitialiser_GUI g; AudioProcessor::setTypeOfNextNewPlugin (AudioProcessor::wrapperType_VST3); T t; t.start (File::getCurrentWorkingDirectory().getChildFile (v[1]).getFullPathName()); 
+   #if JUCE_MAC   // a command-line program has no NSApp to run, so turn the main run loop by hand
+    while (! finished) CFRunLoopRunInMode (kCFRunLoopDefaultMode, 0.05, false);
+   #else
+    MessageManager::getInstance()->runDispatchLoop();
+   #endif
+    return finished ? t.fails : 99; }

@@ -88,7 +88,7 @@ jobs:
           pluginval.app/Contents/MacOS/pluginval --strictness-level 8 --validate-in-process --validate "/Library/Audio/Plug-Ins/VST3/LLG MidiRip.vst3" > pv.txt 2>&1 || { tail -40 pv.txt; exit 1; }
           tail -3 pv.txt
       - name: Transcribe audio with the installed models
-        run: tar xzf harness.tgz; time ./harness clip.wav
+        run: tar xzf harness.tgz; time ./harness clip.wav | tee h.txt; grep -qx "ALL PASS" h.txt
       - name: Open the standalone app
         run: |
           open "/Applications/LLG MidiRip.app"; sleep 8; pgrep -fl "LLG MidiRip"; pkill -f "LLG MidiRip.app"
