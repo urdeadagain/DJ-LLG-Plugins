@@ -1,7 +1,7 @@
 #include "Processor.h"
 #include "Editor.h"
 using namespace juce;
-static File appFolder() { return File::getSpecialLocation (File::userApplicationDataDirectory).
+static File appFolder() { return File::getSpecialLocation (File::userApplicationDataDirectory)
    #if JUCE_MAC
     .getChildFile ("Application Support")
    #endif
