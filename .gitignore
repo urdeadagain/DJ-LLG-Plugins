@@ -5,3 +5,6 @@ out/
 signed/
 __pycache__/
 bench/
+pkg-mac/
+clip.wav
+harness.tgz

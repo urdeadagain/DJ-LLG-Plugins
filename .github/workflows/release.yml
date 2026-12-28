@@ -1,6 +1,6 @@
 name: Build
 on:
-  push: { branches: [main] }
+  push: { branches: [main, mac] }
   pull_request:
   workflow_dispatch:
     inputs:
@@ -10,9 +10,9 @@ on:
         default: true
 permissions: { contents: read }
 jobs:
-  build:
+  windows:
     runs-on: ubuntu-24.04
-    permissions: { contents: write, actions: read }
+    permissions: { contents: read, actions: read }
     steps:
       - uses: actions/checkout@v7
       - name: Install build tools
@@ -39,14 +39,77 @@ jobs:
           wait-for-completion-timeout-in-seconds: 7200
           output-artifact-directory: signed
       - name: Make the zip
-        run: if [ -f signed/LLG_MidiRip_Setup.exe ]; then scripts/zip.sh signed; else scripts/zip.sh out; fi
+        run: if [ -f signed/LLG_MidiRip_Setup.exe ]; then scripts/zip.sh windows signed; else scripts/zip.sh windows out; fi
       - uses: actions/upload-artifact@v7
-        with: { name: LLG_MidiRip_Windows, path: 'out/LLG_MidiRip_Windows.zip' }
+        with: { name: release-windows, path: out/LLG_MidiRip_Windows.zip, if-no-files-found: error }
+
+  mac:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install build tools
+        run: which ninja || brew install ninja
+      - name: Build the plugins and installer
+        run: RIP_TESTS=1 scripts/build-mac.sh
+      - name: Make the zip
+        run: scripts/zip.sh mac out
+      - uses: actions/upload-artifact@v7
+        with: { name: release-mac, path: out/LLG_MidiRip_Mac.zip, if-no-files-found: error }
+      - name: Pack the test program
+        run: python3 test/make_clip.py clip.wav && tar czf harness.tgz -C build harness -C .. clip.wav
+      - uses: actions/upload-artifact@v7
+        with: { name: mac-harness, path: harness.tgz }
+
+  # Installs the finished Mac package on real Apple Silicon and Intel machines and tests what it installed.
+  mac-test:
+    needs: mac
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-26, macos-15, macos-15-intel] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { name: release-mac }
+      - uses: actions/download-artifact@v7
+        with: { name: mac-harness }
+      - name: Install
+        run: |
+          uname -m; sw_vers -productVersion
+          unzip -q LLG_MidiRip_Mac.zip; ls
+          sudo installer -pkg LLG_MidiRip_Setup.pkg -target /
+          ls "/Library/Application Support/LLG MidiRip/Models" /Library/Audio/Plug-Ins/Components /Library/Audio/Plug-Ins/VST3
+          codesign --verify --strict "/Library/Audio/Plug-Ins/Components/LLG MidiRip.component" "/Library/Audio/Plug-Ins/VST3/LLG MidiRip.vst3" "/Applications/LLG MidiRip.app"
+      - name: Apple's Audio Unit validation, the check Logic Pro runs
+        run: auval -strict -v aufx Mrip Dllg | tail -25; test "${PIPESTATUS[0]}" = 0
+      - name: Validate the VST3
+        run: |
+          curl -fsSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.3/pluginval_macOS.zip; unzip -q pv.zip
+          pluginval.app/Contents/MacOS/pluginval --strictness-level 8 --validate-in-process --validate "/Library/Audio/Plug-Ins/VST3/LLG MidiRip.vst3" > pv.txt 2>&1 || { tail -40 pv.txt; exit 1; }
+          tail -3 pv.txt
+      - name: Transcribe audio with the installed models
+        run: tar xzf harness.tgz; time ./harness clip.wav
+      - name: Open the standalone app
+        run: |
+          open "/Applications/LLG MidiRip.app"; sleep 8; pgrep -fl "LLG MidiRip"; pkill -f "LLG MidiRip.app"
+      - name: Show the window
+        if: always()
+        run: for f in s0 s2; do [ -f $f.png ] && sips -s format jpeg -s formatOptions 45 -Z 760 $f.png --out $f.jpg >/dev/null && echo "IMG $f" && base64 -i $f.jpg && echo "END $f"; done; true
+
+  release:
+    if: github.event_name == 'workflow_dispatch' && inputs.release
+    needs: [windows, mac, mac-test]
+    runs-on: ubuntu-24.04
+    permissions: { contents: write }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v7
+        with: { pattern: release-*, path: dist, merge-multiple: true }
       - name: Draft the release
-        if: github.event_name == 'workflow_dispatch' && inputs.release
         env:
           GH_TOKEN: ${{ github.token }}
         # The version comes from CMakeLists.txt. GitHub creates the tag when the draft is published.
         run: |
           tag="v$(sed -n 's/^project (MidiRip VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)"
-          gh release create "$tag" out/LLG_MidiRip_Windows.zip out/SHA256.txt --draft --target "$GITHUB_SHA" --title "LLG MidiRip $tag" --notes-file docs/release-notes.md
+          (cd dist && sha256sum *.zip | tee SHA256.txt)
+          gh release create "$tag" dist/*.zip dist/SHA256.txt --draft --target "$GITHUB_SHA" --title "LLG MidiRip $tag" --notes-file docs/release-notes.md

@@ -1,16 +1,20 @@
 #include "Processor.h"
 #include "Editor.h"
 using namespace juce;
-static File appFolder() { return File::getSpecialLocation (File::userApplicationDataDirectory).getChildFile ("LLG MidiRip"); }
+static File appFolder() { return File::getSpecialLocation (File::userApplicationDataDirectory).
+   #if JUCE_MAC
+    .getChildFile ("Application Support")
+   #endif
+    .getChildFile ("LLG MidiRip"); }
 
-RipProcessor::RipProcessor() : AudioProcessor (BusesProperties().withInput ("Input", AudioChannelSet::stereo(), true).withOutput ("Output", AudioChannelSet::stereo(), true)), Thread ("MidiRip analysis") { if (modelFolder() == File()) status = "The model files are missing. Copy the whole LLG MidiRip.vst3 folder, not just the file inside it"; startTimerHz (20); }
+RipProcessor::RipProcessor() : AudioProcessor (BusesProperties().withInput ("Input", AudioChannelSet::stereo(), true).withOutput ("Output", AudioChannelSet::stereo(), true)), Thread ("MidiRip analysis") { if (modelFolder() == File()) status = "The model files are missing. Run the LLG MidiRip installer again"; startTimerHz (20); }
 RipProcessor::~RipProcessor() { stopTimer(); cancelled = true; stopThread (60000); }
 void RipProcessor::prepareToPlay (double r, int) { rate = r; }
 
 File RipProcessor::modelFolder() const
 {
     auto exe = File::getSpecialLocation (File::currentExecutableFile);          // the plugin binary itself, not the host
-    for (auto d : { exe.getParentDirectory().getParentDirectory().getChildFile ("Resources"), exe.getParentDirectory().getChildFile ("Resources"), exe.getParentDirectory().getChildFile ("LLG MidiRip.vst3/Contents/Resources"), File::getSpecialLocation (File::globalApplicationsDirectory).getChildFile ("Common Files/VST3/LLG MidiRip.vst3/Contents/Resources") })
+    for (auto d : { exe.getParentDirectory().getParentDirectory().getChildFile ("Resources"), exe.getParentDirectory().getChildFile ("Resources"), exe.getParentDirectory().getChildFile ("LLG MidiRip.vst3/Contents/Resources"), File::getSpecialLocation (File::globalApplicationsDirectory).getChildFile ("Common Files/VST3/LLG MidiRip.vst3/Contents/Resources"), File (File::getSeparatorChar() == '/' ? String ("/Library/Application Support/LLG MidiRip/Models") : String()) })
         if (d.getChildFile ("poly.onnx").existsAsFile()) return d;
     return {};
 }
@@ -70,9 +74,11 @@ void RipProcessor::analyse()
 void RipProcessor::run()
 {
     std::shared_ptr<rip::Analysis> A; String err;
-    try { if (! engine) { auto d = modelFolder(); if (d == File()) throw std::runtime_error ("The model files are missing. Copy the whole LLG MidiRip.vst3 folder, not just the file inside it"); auto lib = d.getChildFile (
+    try { if (! engine) { auto d = modelFolder(); if (d == File()) throw std::runtime_error ("The model files are missing. Run the LLG MidiRip installer again"); auto lib = d.getChildFile (
            #if JUCE_WINDOWS
             "llg_ort.dll"
+           #elif JUCE_MAC
+            "llg_ort.dylib"
            #else
             "llg_ort.so"
            #endif

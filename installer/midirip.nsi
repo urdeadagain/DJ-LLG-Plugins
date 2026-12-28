@@ -5,7 +5,7 @@ SetCompressor /SOLID lzma
 !include nsDialogs.nsh
 !include LogicLib.nsh
 !define APP "LLG MidiRip"
-!define VER "0.1.1"
+!define VER "0.2.0"
 !define UKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\LLG MidiRip"
 Name "${APP}"
 OutFile "..\out\LLG_MidiRip_Setup.exe"
@@ -13,7 +13,7 @@ InstallDir "$PROGRAMFILES64\LLG MidiRip"
 RequestExecutionLevel admin
 ManifestDPIAware true
 BrandingText "DJ LLG  |  www.djllg.com"
-VIProductVersion "0.1.1.0"
+VIProductVersion "0.2.0.0"
 VIAddVersionKey ProductName "${APP}"
 VIAddVersionKey CompanyName "DJ LLG"
 VIAddVersionKey FileDescription "${APP} Setup"

@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<installer-gui-script minSpecVersion="2">
+  <title>LLG MidiRip</title>
+  <organization>com.djllg</organization>
+  <options customize="allow" require-scripts="false" hostArchitectures="arm64,x86_64" rootVolumeOnly="true"/>
+  <domains enable_localSystem="true"/>
+  <volume-check><allowed-os-versions><os-version min="13.3"/></allowed-os-versions></volume-check>
+  <welcome file="welcome.html"/>
+  <license file="GPL-3.0.txt"/>
+  <conclusion file="conclusion.html"/>
+  <choices-outline><line choice="models"/><line choice="au"/><line choice="vst3"/><line choice="app"/></choices-outline>
+  <choice id="models" title="AI models" description="Needed by the plugins and the app." enabled="false"><pkg-ref id="com.djllg.midirip.models"/></choice>
+  <choice id="au" title="Audio Unit" description="For Logic Pro and GarageBand. Ableton Live and others can use it too."><pkg-ref id="com.djllg.midirip.au"/></choice>
+  <choice id="vst3" title="VST3 plugin" description="For Ableton Live, FL Studio, REAPER, Cubase, Studio One, Bitwig and most other DAWs."><pkg-ref id="com.djllg.midirip.vst3"/></choice>
+  <choice id="app" title="Standalone app" description="Works without a DAW. Goes in your Applications folder."><pkg-ref id="com.djllg.midirip.app"/></choice>
+  <pkg-ref id="com.djllg.midirip.models">models.pkg</pkg-ref>
+  <pkg-ref id="com.djllg.midirip.au">au.pkg</pkg-ref>
+  <pkg-ref id="com.djllg.midirip.vst3">vst3.pkg</pkg-ref>
+  <pkg-ref id="com.djllg.midirip.app">app.pkg</pkg-ref>
+</installer-gui-script>
