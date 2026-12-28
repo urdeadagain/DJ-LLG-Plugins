@@ -8,6 +8,10 @@ on:
         description: Make a draft release from this build
         type: boolean
         default: true
+      mac_from_run:
+        description: Skip the Mac build and use the tested Mac package from this earlier run ID
+        type: string
+        default: ''
 permissions: { contents: read }
 jobs:
   windows:
@@ -44,6 +48,7 @@ jobs:
         with: { name: release-windows, path: out/LLG_MidiRip_Windows.zip, if-no-files-found: error }
 
   mac:
+    if: ${{ !inputs.mac_from_run }}
     runs-on: macos-15
     steps:
       - uses: actions/checkout@v7
@@ -97,14 +102,20 @@ jobs:
         run: for f in s0 s2; do [ -f $f.png ] && sips -s format jpeg -s formatOptions 45 -Z 760 $f.png --out $f.jpg >/dev/null && echo "IMG $f" && base64 -i $f.jpg && echo "END $f"; done; true
 
   release:
-    if: github.event_name == 'workflow_dispatch' && inputs.release
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.release && needs.windows.result == 'success' && (inputs.mac_from_run || needs.mac-test.result == 'success') }}
     needs: [windows, mac, mac-test]
     runs-on: ubuntu-24.04
-    permissions: { contents: write }
+    permissions: { contents: write, actions: read }
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v7
         with: { pattern: release-*, path: dist, merge-multiple: true }
+      - uses: actions/download-artifact@v7
+        if: inputs.mac_from_run
+        with: { name: release-mac, path: dist, run-id: '${{ inputs.mac_from_run }}', github-token: '${{ github.token }}' }
+      - name: Put the current guide in an earlier Mac package
+        if: inputs.mac_from_run
+        run: cd docs && zip -q ../dist/LLG_MidiRip_Mac.zip "LLG MidiRip User Guide.pdf" "READ ME.txt"
       - name: Draft the release
         env:
           GH_TOKEN: ${{ github.token }}
