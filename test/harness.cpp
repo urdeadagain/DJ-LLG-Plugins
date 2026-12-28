@@ -1,7 +1,11 @@
-#include "../plugin/Editor.h"
-#if JUCE_MAC
+#if __APPLE__   // Apple's old Point and Component names clash with JUCE's
+ #define Point ApplePoint
+ #define Component AppleComponent
  #include <CoreFoundation/CoreFoundation.h>
+ #undef Point
+ #undef Component
 #endif
+#include "../plugin/Editor.h"
 using namespace juce;
 static bool finished = false;
 struct T : Timer { RipProcessor p; std::unique_ptr<AudioProcessorEditor> e; int step = 0, wait = 0; String wav; int fails = 0;
