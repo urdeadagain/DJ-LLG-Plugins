@@ -29,7 +29,7 @@ bool useFlats (const Key& k)
     // judge by the relative major, so D minor reads with B flat and B minor with F sharp
     static const int toMajor[] = { 0, 0, 3, 3, 10, 8, 5, 3, 0 };
     const int maj = mod12 (k.root + toMajor[std::max (0, std::min (8, k.scale))]);
-    return maj == 5 || maj == 10 || maj == 3 || maj == 8 || maj == 1;
+    return maj == 0 || maj == 5 || maj == 10 || maj == 3 || maj == 8 || maj == 1;
 }
 std::string chordName (const Chord& c, bool flats)
 {
@@ -180,6 +180,7 @@ bool passingChord (const Harmony& H, const Key& key, Idea& I, int ix)
 const Style styles[] = { { "Balearic prog", 5, 1, 2, 0, true }, { "Cyberfunk", 4, 0, 5, 1, true }, { "90s piano rave", 3, 2, 1, 2, false }, { "Deep house", 2, 0, 6, 1, true }, { "Uplifting trance", 6, 2, 2, 0, false }, { "Techno", 2, 0, 3, 3, false }, { "Chilled pads", 0, 1, 0, 4, true } };
 int numStyles() { return 7; }
 const char* const chordPatterns[] = { "Held", "Held, every bar", "Offbeat stabs", "House piano", "Funk stabs", "Rolling syncopation", "Trance gate", "Pulse 1/8", "Arp up", "Arp up and down" }; int numChordPatterns() { return 10; }
+const char* const pedals[] = { "No pedal", "Hold key note", "Hold chord roots" }; int numPedals() { return 3; }
 const char* const voicings[] = { "Close", "Open", "Big" }; int numVoicings() { return 3; }
 const char* const bassPatterns[] = { "Held root", "Offbeat", "Rolling 1/16", "Driving 1/8", "Octave bounce", "Funk line", "Deep pocket" }; int numBassPatterns() { return 7; }
 const char* const drumStyles[] = { "Progressive house", "French / cyberfunk", "Breakbeat", "Techno", "Laid back", "UK garage" }; int numDrumStyles() { return 6; }
@@ -204,8 +205,18 @@ static std::vector<BeatNote> tidy (std::vector<BeatNote> n)
 }
 struct Step { double at, len; float vel; int what = 0; };      // sixteenths within a bar
 
+// A long low note under the chords. It always sits below everything else in the part, so it never cuts a chord note short.
+static void addPedal (std::vector<BeatNote>& n, const Idea& I, const Groove& g)
+{
+    int low = 127; for (auto& x : n) low = std::min (low, x.pitch); auto pitch = [&] (int pc) { int p = 36 + pc; while (p >= low) p -= 12; return p; }; const double total = partBeats (I);
+    if (g.pedal == 1) n.push_back ({ 0, total * .995, pitch (g.tonic), .7f });
+    else for (double r = 0; r < total - 1e-6; r += I.beats) for (size_t i = 0; i < I.chords.size();) { size_t j = i + 1; double len = I.chords[i].len; while (j < I.chords.size() && I.chords[j].root == I.chords[i].root) len += I.chords[j++].len; n.push_back ({ r + I.chords[i].start, len * .98, pitch (I.chords[i].root), .7f }); i = j; }
+    std::stable_sort (n.begin(), n.end(), [] (auto& a, auto& b) { return a.start < b.start; });
+}
+
 std::vector<BeatNote> writeChords (const Idea& I, const Groove& g)
 {
+    if (g.pedal > 0 && ! I.chords.empty()) { Groove h = g; h.pedal = 0; auto n = writeChords (I, h); addPedal (n, I, g); return n; }
     std::vector<BeatNote> out; if (I.chords.empty()) return out; const auto V = voice (I, g); const double total = partBeats (I); const int bars = (int) std::lround (total / 4); static const std::vector<Step> none;
     auto put = [&] (double b, double len, const std::vector<int>& v, float vel) { for (size_t i = 0; i < v.size(); ++i) out.push_back ({ b, len, v[i], std::min (1.f, vel * (i + 1 == v.size() ? 1.06f : i == 0 ? 1.f : .92f)) }); };
     auto held = [&] (bool everyBar) { for (double r = 0; r < total - 1e-6; r += I.beats) for (size_t i = 0; i < I.chords.size(); ++i) { auto& c = I.chords[i]; double b = c.start, e = c.start + c.len; while (b < e - 1e-6) { double n = everyBar ? std::min (e, (std::floor (b / 4 + 1e-6) + 1) * 4) : e; put (r + b, (n - b) * .97, V[i], .72f); b = n; } } };

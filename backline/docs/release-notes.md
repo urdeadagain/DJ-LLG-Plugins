@@ -1,4 +1,4 @@
-The first test version of BackLine. Give it a loop, stem, vocal or full track, and it writes chords, bass and drums to fit.
+BackLine now has a **Chords** page that writes progressions from a key and a style, with no audio needed. Lock the chords you like and reroll the rest, hold a pedal note underneath, and make the chords plainer or richer. The bass and drums follow. Projects made in 0.1 still open.
 
 **Windows** (64-bit, 10 or 11): download `LLG_BackLine_Windows.zip`, unzip it and run `LLG_BackLine_Setup.exe`. If Windows warns you about an unknown publisher, choose **More info**, then **Run anyway**.
 

@@ -5,7 +5,7 @@ SetCompressor /SOLID lzma
 !include nsDialogs.nsh
 !include LogicLib.nsh
 !define APP "LLG BackLine"
-!define VER "0.1.0"
+!define VER "0.2.0"
 !define UKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\LLG BackLine"
 Name "${APP}"
 OutFile "..\out\LLG_BackLine_Setup.exe"
@@ -13,7 +13,7 @@ InstallDir "$PROGRAMFILES64\LLG BackLine"
 RequestExecutionLevel admin
 ManifestDPIAware true
 BrandingText "DJ LLG  |  www.djllg.com"
-VIProductVersion "0.1.0.0"
+VIProductVersion "0.2.0.0"
 VIAddVersionKey ProductName "${APP}"
 VIAddVersionKey CompanyName "DJ LLG"
 VIAddVersionKey FileDescription "${APP} Setup"
@@ -36,7 +36,7 @@ Var Steps
 Var List
 Var Vst
 !define MUI_WELCOMEPAGE_TITLE "Install LLG BackLine"
-!define MUI_WELCOMEPAGE_TEXT "Writes chords, bass and drums to fit your audio, inside your DAW or on its own.$\r$\n$\r$\nClose your DAW before you carry on, then press Next."
+!define MUI_WELCOMEPAGE_TEXT "Writes chords, bass and drums, with or without audio, inside your DAW or on its own.$\r$\n$\r$\nClose your DAW before you carry on, then press Next."
 !insertmacro MUI_PAGE_WELCOME
 Page custom DawPage DawLeave
 !insertmacro MUI_PAGE_INSTFILES
