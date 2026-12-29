@@ -1,4 +1,4 @@
-LLG BackLine 0.2.0 (test version)  -  chords, bass, melody and drums to fit your audio
+LLG BackLine 0.3.0 (test version)  -  chords, bass, melodies and drums, with or without audio
 
 Everything is explained in "LLG BackLine User Guide.pdf".
 
@@ -18,5 +18,6 @@ USE
 3. Pick an idea. Click a chord to change it.
 4. Choose a type of melody and step through the six on offer. New writes six more.
 5. Drag the MIDI or WAV to a track.
+No audio? Press Chords at the top to write progressions from a key and a style.
 
 Pro Tools can't load this plugin. Use the standalone app instead.

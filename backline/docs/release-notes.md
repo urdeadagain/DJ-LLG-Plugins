@@ -1,6 +1,8 @@
-**New: melodies.** Once you have your chords, choose from seven types of melody and step through six at a time. They follow the chords and avoid notes that clash with your audio. Change a chord and the melody adjusts. Spread chords also sit a little lower, to leave room for it. Projects saved with 0.1.0 open with the melody turned off.
+BackLine now has a **Chords** page that writes progressions from a key and a style, with no audio needed. Lock the chords you like and reroll the rest, hold a pedal note underneath, and make the chords plainer or richer. The bass, melody and drums follow.
 
-BackLine is a test version. Give it a loop, stem, vocal or full track, and it writes chords, bass, melody and drums to fit.
+**Melodies** are new too, on both pages. Choose from seven types and step through six at a time. They follow your chords, and avoid notes that clash with your audio. Change a chord and the melody adjusts.
+
+Projects made in 0.1 still open, with the melody turned off.
 
 **Windows** (64-bit, 10 or 11): download `LLG_BackLine_Windows.zip`, unzip it and run `LLG_BackLine_Setup.exe`. If Windows warns you about an unknown publisher, choose **More info**, then **Run anyway**.
 

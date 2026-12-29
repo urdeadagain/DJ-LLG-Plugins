@@ -86,7 +86,7 @@ jobs:
     needs: [mac, windows]
     strategy:
       fail-fast: false
-      matrix: { os: [macos-26, macos-15, macos-15-intel] }
+      matrix: { os: [macos-26, macos-15-intel] }   # one of each chip. More Apple Silicon jobs mostly means more time-outs in GitHub's queue
     runs-on: ${{ matrix.os }}
     timeout-minutes: 30
     steps:
