@@ -1,6 +1,24 @@
-# LLG MidiRip
+# DJ LLG Plugins
 
-Turns your stems into MIDI, inside your DAW or on its own. Free and open source, made by [DJ LLG](https://www.djllg.com).
+Free, open-source music plugins for Windows and Mac, made by [DJ LLG](https://www.djllg.com). They run on your computer and never upload your audio.
+
+| Plugin | What it does | Download |
+|---|---|---|
+| **[MidiRip](#midirip)** | Turns your stems into MIDI | [Latest release](../../releases/latest) |
+| **[BackLine](#backline)** (test version) | Writes chords, bass and drums to fit your audio | [BackLine 0.1.0](../../releases/tag/backline-v0.1.0) |
+
+Each plugin has one installer for Windows and one for Mac. They work in Ableton Live, FL Studio, Cubase, Studio One, Bitwig, REAPER, Reason and other DAWs that load VST3 plugins, and in Logic Pro and GarageBand on a Mac. Pro Tools can't load VST3 or Audio Unit plugins, so use the standalone app that comes with each one.
+
+| | You need | Installs |
+|---|---|---|
+| **Windows** | 64-bit Windows 10 or 11 | VST3, standalone app |
+| **Mac** | macOS 13.3 or later, Apple Silicon or Intel | Audio Unit, VST3, standalone app |
+
+**First time you open an installer:** on Windows, choose **More info**, then **Run anyway** if it warns about an unknown publisher. On a Mac, go to System Settings, Privacy & Security, and click **Open Anyway**. The installers aren't notarised by Apple, because that costs a yearly fee.
+
+The plugins pass our own tests and plugin validation on Windows and Mac, but the Mac versions haven't been tried inside Logic Pro or other Mac DAWs yet. If you try one, please [tell us how it went](../../issues).
+
+## MidiRip
 
 ![The MidiRip window showing notes it found in a synth stem](docs/screenshot.png)
 
@@ -8,22 +26,20 @@ Turns your stems into MIDI, inside your DAW or on its own. Free and open source,
 - **Check it by ear:** play the audio and the MIDI together
 - **Tidy it up:** sensitivity, quantise, swing, scale lock, and delete notes on the piano roll
 - **Drag the MIDI** straight onto a track, or export it
-- **Private:** everything runs on your computer
 
-## Download
+The [MidiRip user guide](docs/LLG%20MidiRip%20User%20Guide.pdf) covers installing, every control and fixing problems.
 
-Get the zip for your computer from [Releases](../../releases/latest), unzip it and run the installer.
+## BackLine
 
-| | Download | You need | Installs |
-|---|---|---|---|
-| **Windows** | `LLG_MidiRip_Windows.zip` | 64-bit Windows 10 or 11 | VST3, standalone app |
-| **Mac** | `LLG_MidiRip_Mac.zip` | macOS 13.3 or later, Apple Silicon or Intel | Audio Unit (Logic Pro, GarageBand), VST3, standalone app |
+![The BackLine window showing eight chord ideas and the parts written for one of them](backline/docs/main.png)
 
-The Mac installer isn't notarised by Apple, because that costs a yearly fee. The first time you open it your Mac will block it. Go to System Settings, Privacy & Security, and click **Open Anyway**.
+- **Listens first:** finds the key and tempo of a loop, stem, vocal or full track
+- **Eight chord ideas** at a time, each showing how well it fits
+- **Change any chord:** swap, split, remove or add a passing chord
+- **Bass and drums** in several styles, from progressive house to funk
+- **Plays along** with your DAW, then drag out MIDI or WAV
 
-The [user guide](docs/LLG%20MidiRip%20User%20Guide.pdf) covers installing, every control and fixing problems. It also explains how to remove MidiRip.
-
-The Mac version is new. It passes Apple's Audio Unit validation and our own tests on Apple Silicon and Intel, but we haven't tried it inside Logic Pro or other Mac DAWs yet. If you do, please [tell us how it went](../../issues).
+This is a first test version and hasn't had much use on real music yet. The [BackLine user guide](backline/docs/LLG%20BackLine%20User%20Guide.pdf) covers installing, every control and fixing problems.
 
 ## Code signing policy
 
@@ -36,7 +52,7 @@ Each release lists a SHA-256 checksum. To check your download, run `Get-FileHash
 
 ## Privacy
 
-This program does not send any information to other computers. Your audio, MIDI and settings stay on your computer.
+These programs do not send any information to other computers. Your audio, MIDI and settings stay on your computer.
 
 ## Build it
 
@@ -51,16 +67,19 @@ The script downloads pinned versions of JUCE, ONNX Runtime and llvm-mingw, and p
 
 The Mac build needs a Mac with Xcode, CMake and Ninja. Run `scripts/build-mac.sh`. GitHub Actions builds and tests both.
 
+For BackLine, use `backline/build.sh` and `backline/build-mac.sh`. The output goes to `backline/out/`.
+
 | Folder | What's in it |
 |---|---|
-| `src` | The transcription engine. It doesn't depend on JUCE. |
-| `plugin` | The plugin and standalone interface |
+| `src` | The transcription engine, used by both plugins. It doesn't depend on JUCE. |
+| `plugin` | The MidiRip plugin and standalone interface |
+| `backline` | Everything else that BackLine needs: songwriting engine, plugin, installers and tests |
 | `models` | The AI models |
 | `training` | Scripts that made and tested the two models trained for this project |
 | `installer` | The Windows and Mac installers |
 
 ## Licence
 
-[GNU GPL version 3](LICENSE). The licence covers the app, not the MIDI you make with it. If you use it on someone else's music, their rights still apply.
+[GNU GPL version 3](LICENSE). The licence covers the apps, not the music you make with them. If you use it on someone else's music, their rights still apply.
 
-It builds on [Basic Pitch](https://github.com/spotify/basic-pitch) (Apache 2.0), SwiftF0 (MIT), Transkun (MIT), ONNX Runtime (MIT), JUCE and the VST3 SDK. Notices are in [LICENCES.txt](docs/LICENCES.txt). VST is a trademark of Steinberg Media Technologies GmbH. Audio Units, Logic Pro, GarageBand and Mac are trademarks of Apple Inc.
+They build on [Basic Pitch](https://github.com/spotify/basic-pitch) (Apache 2.0), SwiftF0 (MIT), Transkun (MIT), ONNX Runtime (MIT), JUCE and the VST3 SDK. Notices are in [LICENCES.txt](docs/LICENCES.txt) (MidiRip) and [LICENCES.txt](backline/docs/LICENCES.txt) (BackLine). VST is a trademark of Steinberg Media Technologies GmbH. Audio Units, Logic Pro, GarageBand and Mac are trademarks of Apple Inc.

@@ -8,3 +8,7 @@ bench/
 pkg-mac/
 clip.wav
 harness.tgz
+backline/build/
+backline/pkg/
+backline/out/
+backline/pkg-mac/

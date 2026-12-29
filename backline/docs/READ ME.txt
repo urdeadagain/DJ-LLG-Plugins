@@ -1,0 +1,21 @@
+LLG BackLine 0.1.0 (test version)  -  chords, bass and drums to fit your audio
+
+Everything is explained in "LLG BackLine User Guide.pdf".
+
+INSTALL ON WINDOWS
+Close your DAW and run LLG_BackLine_Setup.exe. If Windows warns about an unknown publisher,
+choose More info, then Run anyway. It puts the plugin in the standard VST3 folder.
+To remove it, use Windows Settings > Apps.
+
+INSTALL ON A MAC (macOS 13.3 or later)
+Double-click LLG_BackLine_Setup.pkg. Your Mac will block it the first time, because it isn't
+notarised by Apple. Then go to System Settings > Privacy & Security and click Open Anyway.
+It installs an Audio Unit (Logic Pro, GarageBand), a VST3 plugin and a standalone app.
+
+USE
+1. Add LLG BackLine to an AUDIO track. Press Record, then play your project. Or drop a file on it.
+2. Choose what the audio is in "Based on".
+3. Pick an idea. Click a chord to change it.
+4. Drag the MIDI or WAV to a track.
+
+Pro Tools can't load this plugin. Use the standalone app instead.

@@ -1,6 +1,8 @@
-name: Build
+name: MidiRip
 on:
-  push: { branches: [main] }
+  push:
+    branches: [main]
+    paths-ignore: [backline/**, .github/workflows/backline.yml, README.md]
   pull_request:
   workflow_dispatch:
     inputs:
@@ -123,4 +125,4 @@ jobs:
         run: |
           tag="v$(sed -n 's/^project (MidiRip VERSION \([0-9.]*\).*/\1/p' CMakeLists.txt)"
           (cd dist && sha256sum *.zip | tee SHA256.txt)
-          gh release create "$tag" dist/*.zip dist/SHA256.txt --draft --target "$GITHUB_SHA" --title "LLG MidiRip $tag" --notes-file docs/release-notes.md
+          gh release create "$tag" dist/*.zip dist/SHA256.txt --draft --latest --target "$GITHUB_SHA" --title "LLG MidiRip $tag" --notes-file docs/release-notes.md

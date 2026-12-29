@@ -1,0 +1,133 @@
+name: BackLine
+on:
+  push:
+    branches: [main, backline]
+    paths: [backline/**, src/**, scripts/deps-*, installer/mac/scripts/**, .github/workflows/backline.yml]
+  workflow_dispatch:
+    inputs:
+      from_run:
+        description: ID of a finished, passing run of this workflow whose packages should be released
+        type: string
+        required: true
+permissions: { contents: read }
+jobs:
+  windows:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install build tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q cmake ninja-build nsis unzip zip pkg-config python3-numpy libasound2-dev libfreetype-dev libx11-dev libxext-dev libxrandr-dev libxinerama-dev libxcursor-dev libxcomposite-dev
+      - name: Build the plugin and installer
+        run: BL_TESTS=1 backline/build.sh && backline/zip.sh windows
+      - uses: actions/upload-artifact@v7
+        with: { name: release-windows, path: backline/out/LLG_BackLine_Windows.zip, if-no-files-found: error }
+      - name: Pack the test program and a test track
+        run: mkdir t && python3 backline/test/make_tracks.py t 0_mix && cp backline/build/harness.exe t/
+      - uses: actions/upload-artifact@v7
+        with: { name: windows-harness, path: t }
+
+  # Installs the finished package on real Windows and tests what it installed.
+  windows-test:
+    needs: windows
+    strategy:
+      fail-fast: false
+      matrix: { os: [windows-2022, windows-2025] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { name: release-windows }
+      - uses: actions/download-artifact@v7
+        with: { name: windows-harness }
+      - name: Install
+        shell: pwsh
+        run: |
+          Expand-Archive LLG_BackLine_Windows.zip z
+          $p = Start-Process z/LLG_BackLine_Setup.exe -ArgumentList /S -Wait -PassThru; if ($p.ExitCode) { exit 1 }
+          Get-ChildItem -Recurse "C:\Program Files\Common Files\VST3\LLG BackLine.vst3" -File | Select-Object Name, Length
+          Get-ChildItem "C:\Program Files\LLG BackLine" | Select-Object Name, Length
+      - name: Full session with the installed models
+        run: ./harness.exe 0_mix.wav | tee h.txt; grep -q "ALL PASS" h.txt
+      - name: Validate the VST3
+        run: |
+          curl -fsSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.3/pluginval_Windows.zip; unzip -q pv.zip
+          ./pluginval.exe --strictness-level 8 --validate-in-process --validate "C:\Program Files\Common Files\VST3\LLG BackLine.vst3" > pv.txt 2>&1 || { tail -40 pv.txt; exit 1; }
+          tail -3 pv.txt
+      - name: Open the standalone app, then uninstall
+        shell: pwsh
+        run: |
+          $p = Start-Process "C:\Program Files\LLG BackLine\LLG BackLine.exe" -PassThru; Start-Sleep 8; if ($p.HasExited) { exit 1 }; Stop-Process $p; Start-Sleep 2
+          Start-Process "C:\Program Files\LLG BackLine\Uninstall.exe" -ArgumentList "/S" -Wait; Start-Sleep 5
+          if ((Test-Path "C:\Program Files\Common Files\VST3\LLG BackLine.vst3") -or (Test-Path "C:\Program Files\LLG BackLine\LLG BackLine.exe")) { "Files left behind"; exit 1 }
+
+  mac:
+    if: github.event_name == 'push'
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install build tools
+        run: which ninja || brew install ninja
+      - name: Build the plugins and installer
+        run: BL_TESTS=1 backline/build-mac.sh && backline/zip.sh mac
+      - uses: actions/upload-artifact@v7
+        with: { name: release-mac, path: backline/out/LLG_BackLine_Mac.zip, if-no-files-found: error }
+      - name: Pack the test program
+        run: tar czf harness.tgz -C backline/build harness
+      - uses: actions/upload-artifact@v7
+        with: { name: mac-harness, path: harness.tgz }
+
+  # Installs the finished package on real Apple Silicon and Intel Macs and tests what it installed.
+  mac-test:
+    needs: [mac, windows]
+    strategy:
+      fail-fast: false
+      matrix: { os: [macos-26, macos-15, macos-15-intel] }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { name: release-mac }
+      - uses: actions/download-artifact@v7
+        with: { name: mac-harness }
+      - uses: actions/download-artifact@v7
+        with: { name: windows-harness }   # for the test track
+      - name: Install
+        run: |
+          uname -m; sw_vers -productVersion; unzip -q LLG_BackLine_Mac.zip; ls
+          sudo installer -pkg LLG_BackLine_Setup.pkg -target /
+          ls "/Library/Application Support/LLG BackLine/Models" /Library/Audio/Plug-Ins/Components /Library/Audio/Plug-Ins/VST3
+          codesign --verify --strict "/Library/Audio/Plug-Ins/Components/LLG BackLine.component" "/Library/Audio/Plug-Ins/VST3/LLG BackLine.vst3" "/Applications/LLG BackLine.app"
+      - name: Apple's Audio Unit validation, the check Logic Pro runs
+        run: auval -strict -v aufx Bkln Dllg | tail -25; test "${PIPESTATUS[0]}" = 0
+      - name: Validate the VST3
+        run: |
+          curl -fsSL -o pv.zip https://github.com/Tracktion/pluginval/releases/download/v1.0.3/pluginval_macOS.zip; unzip -q pv.zip
+          pluginval.app/Contents/MacOS/pluginval --strictness-level 8 --validate-in-process --validate "/Library/Audio/Plug-Ins/VST3/LLG BackLine.vst3" > pv.txt 2>&1 || { tail -40 pv.txt; exit 1; }
+          tail -3 pv.txt
+      - name: Full session with the installed models
+        run: tar xzf harness.tgz; time ./harness 0_mix.wav | tee h.txt; grep -qx "ALL PASS" h.txt
+      - name: Open the standalone app
+        run: open "/Applications/LLG BackLine.app"; sleep 8; pgrep -fl "LLG BackLine"; pkill -f "LLG BackLine.app"
+
+  # Publishes the exact packages a passing run tested. Never marked "latest", so MidiRip's download links keep working.
+  release:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-24.04
+    permissions: { contents: write, actions: read }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check that run passed
+        env: { GH_TOKEN: '${{ github.token }}', RUN: '${{ inputs.from_run }}' }
+        run: test "$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq '.path + " " + .conclusion')" = ".github/workflows/backline.yml success"
+      - uses: actions/download-artifact@v7
+        with: { pattern: release-*, path: dist, merge-multiple: true, run-id: '${{ inputs.from_run }}', github-token: '${{ github.token }}' }
+      - name: Publish
+        env: { GH_TOKEN: '${{ github.token }}', RUN: '${{ inputs.from_run }}' }
+        run: |
+          tag="backline-v$(sed -n 's/^project (BackLine VERSION \([0-9.]*\).*/\1/p' backline/CMakeLists.txt)"; sha="$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$RUN" --jq .head_sha)"
+          (cd dist && sha256sum *.zip | tee SHA256.txt)
+          gh release create "$tag" dist/*.zip dist/SHA256.txt --prerelease --latest=false --target "$sha" --title "LLG BackLine ${tag#backline-v}" --notes-file backline/docs/release-notes.md
