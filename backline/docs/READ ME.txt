@@ -1,4 +1,4 @@
-LLG BackLine 0.1.0 (test version)  -  chords, bass and drums to fit your audio
+LLG BackLine 0.2.0 (test version)  -  chords, bass, melody and drums to fit your audio
 
 Everything is explained in "LLG BackLine User Guide.pdf".
 
@@ -16,6 +16,7 @@ USE
 1. Add LLG BackLine to an AUDIO track. Press Record, then play your project. Or drop a file on it.
 2. Choose what the audio is in "Based on".
 3. Pick an idea. Click a chord to change it.
-4. Drag the MIDI or WAV to a track.
+4. Choose a type of melody and step through the six on offer. New writes six more.
+5. Drag the MIDI or WAV to a track.
 
 Pro Tools can't load this plugin. Use the standalone app instead.

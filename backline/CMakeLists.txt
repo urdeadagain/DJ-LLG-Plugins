@@ -1,7 +1,7 @@
 cmake_minimum_required (VERSION 3.22)
 set (CMAKE_OSX_DEPLOYMENT_TARGET 13.3 CACHE STRING "Oldest macOS that the AI runtime supports")
 set (CMAKE_OSX_ARCHITECTURES "arm64;x86_64" CACHE STRING "")
-project (BackLine VERSION 0.1.0 LANGUAGES C CXX)
+project (BackLine VERSION 0.2.0 LANGUAGES C CXX)
 set (FORMATS VST3 Standalone)
 if (APPLE)
   enable_language (OBJCXX)

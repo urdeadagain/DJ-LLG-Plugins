@@ -177,7 +177,7 @@ bool passingChord (const Harmony& H, const Key& key, Idea& I, int ix)
 }
 
 // ------------------------------------------------------------------ writing parts
-const Style styles[] = { { "Balearic prog", 5, 1, 2, 0, true }, { "Cyberfunk", 4, 0, 5, 1, true }, { "90s piano rave", 3, 2, 1, 2, false }, { "Deep house", 2, 0, 6, 1, true }, { "Uplifting trance", 6, 2, 2, 0, false }, { "Techno", 2, 0, 3, 3, false }, { "Chilled pads", 0, 1, 0, 4, true } };
+const Style styles[] = { { "Balearic prog", 5, 1, 2, 0, true, 0 }, { "Cyberfunk", 4, 0, 5, 1, true, 3 }, { "90s piano rave", 3, 2, 1, 2, false, 2 }, { "Deep house", 2, 0, 6, 1, true, 1 }, { "Uplifting trance", 6, 2, 2, 0, false, 4 }, { "Techno", 2, 0, 3, 3, false, 1 }, { "Chilled pads", 0, 1, 0, 4, true, 5 } };
 int numStyles() { return 7; }
 const char* const chordPatterns[] = { "Held", "Held, every bar", "Offbeat stabs", "House piano", "Funk stabs", "Rolling syncopation", "Trance gate", "Pulse 1/8", "Arp up", "Arp up and down" }; int numChordPatterns() { return 10; }
 const char* const voicings[] = { "Close", "Open", "Big" }; int numVoicings() { return 3; }
@@ -189,7 +189,7 @@ static const Chord* chordAt (const Idea& I, double b) { b = std::fmod (b, I.beat
 
 static std::vector<std::vector<int>> voice (const Idea& I, const Groove& g)
 {   // each chord takes the inversion closest to the one before it
-    std::vector<std::vector<int>> out; std::vector<int> prev; const double centre = 62;
+    std::vector<std::vector<int>> out; std::vector<int> prev; const double centre = g.voicing ? 59 : 62;      // spread voicings reach higher, so start lower and leave the top for the melody
     for (auto& c : I.chords) { auto t = chordTones (c.root, c.type); std::vector<int> best; double bc = 1e9; const int n = (int) t.size();
         for (int inv = 0; inv < n; ++inv) for (int base = 48; base < 72; ++base) { if (mod12 (base) != t[(size_t) inv]) continue; std::vector<int> pcs (t); std::sort (pcs.begin(), pcs.end(), [&] (int a, int b) { return mod12 (a - base) < mod12 (b - base); }); std::vector<int> v; for (int p : pcs) v.push_back (base + mod12 (p - base)); double mean = 0; for (int p : v) mean += p / (double) n; double cost = std::abs (mean - centre) * .45; for (size_t i = 1; i < v.size(); ++i) if (v[i] - v[i - 1] == 1) cost += i == 1 ? 1.5 : .6;
             if (! prev.empty()) { double m = 0; for (int p : v) { int d = 99; for (int q : prev) d = std::min (d, std::abs (p - q)); m += d; } for (int q : prev) { int d = 99; for (int p : v) d = std::min (d, std::abs (p - q)); m += d; } cost += m * .5; } if (cost < bc) { bc = cost; best = v; } }
@@ -256,5 +256,64 @@ std::vector<BeatNote> writeDrums (const Idea& I, const Groove& g)
         if (st == 5) { for (int k = 0; k < 4; ++k) { hit (b, k * 4 + 2, 46, .6f); hit (b, k * 4, 42, .5f); hit (b, k * 4 + 3.4, 42, .46f); } hit (b, 7.4, 37, .4f); hit (b, 14.4, 38, .3f); }
         if (end) { const int s = st == 4 ? 37 : 38; hit (b, 13, s, .5f); hit (b, 14, s, .66f); hit (b, 15, s, .82f); if (four) { hit (b, 12, 48, .7f); hit (b, 14, 45, .74f); hit (b, 15, 41, .8f); } } }
     std::stable_sort (out.begin(), out.end(), [] (auto& a, auto& b) { return a.start < b.start; }); return out;
+}
+
+// ------------------------------------------------------------------ melody
+const char* const melodyStyles[] = { "Anthem lead", "Pluck hook", "Vocal-style line", "Funk riff", "Trance lead", "Slow and spacious", "Call and answer" }; int numMelodyStyles() { return 7; }
+
+// Two bars of sixteenths. X = accented note, x = note, - = hold, . = rest
+static const char* const rhythms[7][4] = {
+    { "X-----x-X---x---X-----x-x-------", "X---x-X-----x---X---x-x-----x-x-", "X-------x---x---X-----x-----x---", "x---X-----x-x---X-----x---------" },
+    { "X..x..x...x..x..X..x..x...x.x...", "X.x...x..x..x...X.x...x..x.x.x..", "x..x.x..X..x..x.x..x.x..X.......", "X...x..x..x.x...X...x..x..x....." },
+    { "x-x-X---x-x---..x-x-X---x-----..", "..x-x-x-X-----x-x---x-----......", "X---x-x---x-x---X-----x-x---....", "x-X---x-x-X---..x-X---x-x-----.." },
+    { "X.xx..x.X..x.x..X.xx..x.x.x.....", "X..x.xx...x.x...X..x.xx.x...x.x.", "x.x.X..xx.x...x.x.x.X..x........", "X.x..xx.x..x..x.X.x..xx.x......." },
+    { "X-xx-xx-X-xx-xx-X-xx-xx-X-x-x-x-", "X--x--x-X--x--x-X--x--x-x-x-x-x-", "X-x-x-xx-xx-x-x-X-x-x-xx-xx-x---", "X--x--x--x--x-x-X--x--x--x--x---" },
+    { "X-----------x---X---------------", "X-------x-------X-----------x---", "....X-------x-------X-----------", "X---------x-----x-----------...." },
+    { "X-x-x-X---......x-x-X-----......", "X--x--X-..............x-x-X---..", "x-x-X---x---....................", "X-x---x-X---............x-x-x---" } };
+
+std::vector<BeatNote> writeMelody (const Idea& I, const Key& key, const Harmony& H, const Groove& g, int seed, float* costOut)
+{
+    std::vector<BeatNote> out; if (I.chords.empty()) return out;
+    const double total = partBeats (I); const int style = std::max (0, std::min (6, g.melodyStyle)); const bool riff = style == 1 || style == 3 || style == 4; const unsigned mask = rip::scaleMask (key.scale <= 0 ? 1 : key.scale);
+    std::mt19937 rng ((unsigned) seed * 2654435761u + 99u); auto rnd = [&] { return (float) (rng() % 10000) / 10000.f; };
+    // the hook's rhythm, plus a different one for the lift; small changes keep the four shapes from sounding stock
+    const int ra = (int) (rng() % 4), rb = (ra + 1 + (int) (rng() % 3)) % 4; std::string A = rhythms[style][ra], B = rhythms[style][rb];
+    auto vary = [&] (std::string& r) { for (int t = 0; t < 2; ++t) { const size_t i = 2 + rng() % 28; if (rnd() < .5f && r[i] == 'x' && r[i - 1] == '-') r[i] = '-'; else if (r[i] == '-' && r[i + 1] == '-' && i % 2 == 0 && rnd() < .5f && ! (style == 5)) r[i] = 'x'; } };
+    vary (A); vary (B); const int arch = (int) (rng() % 3); const int lo = 65, span = 17; const float mid = 72.f + rnd() * 3;
+    struct Slot { double at, len; bool accent; }; std::vector<int> hook; int last = -1; double cost = 0, weight = 0;
+    for (int ph = 0; ph * 8 < total - 1e-6; ++ph) {
+        const int form = ph % 4; const bool lift = form == 2, close = form == 3; const std::string& r = lift ? B : A; std::vector<Slot> n;       // hook, hook with a twist, lift, hook resolved
+        for (size_t i = 0; i < 32; ++i) if (r[i] == 'x' || r[i] == 'X') { size_t e = i + 1; while (e < 32 && r[e] == '-') ++e; n.push_back ({ ph * 8 + i / 4.0, (double) (e - i) / 4, r[i] == 'X' }); }
+        if (close) while (n.size() > 2 && n.back().at > ph * 8 + 6) n.pop_back(); if (n.empty()) continue;
+        while (! n.empty() && n.back().at >= total) n.pop_back(); if (close) n.back().len = std::max (n.back().len, std::min (2.0, ph * 8 + 8 - n.back().at));
+        const size_t N = n.size(); std::vector<float> best (N * (size_t) span, 1e9f), own (N * (size_t) span, 1e9f); std::vector<int> from (N * (size_t) span, -1);
+        for (size_t i = 0; i < N; ++i) {
+            const Chord& c = *chordAt (I, n[i].at); const auto tones = chordTones (c.root, c.type); unsigned cm = 0; for (int t : tones) cm |= 1u << t; const Chroma s = H.at (std::fmod (n[i].at, I.beats), std::max (.5, n[i].len), I.beats); const float sum = std::accumulate (s.begin(), s.end(), 1e-6f);
+            const double q = std::fmod (n[i].at, 1.0); const float strong = (q == 0 ? 1.f : q == .5 ? .55f : .3f) * .6f + std::min (1.f, (float) n[i].len) * .7f; const float x = N > 1 ? (float) i / (float) (N - 1) : 0;
+            const float curve = arch == 0 ? std::sin (x * 3.14159f) * 4 : arch == 1 ? 3 - 5 * x : -2 + 5 * x; const float target = mid + curve + (lift ? 3.5f : 0) - (close ? 2 * x : 0);
+            for (int k = 0; k < span; ++k) {
+                const int p = lo + k, pc = p % 12; const bool chord = cm >> pc & 1, scale = mask >> mod12 (pc - key.root) & 1; if (! chord && ! scale) continue; float v = 0;
+                if (! chord) { v += .95f * strong; if (n[i].len >= 1) v += .6f; if (cm >> mod12 (pc - 1) & 1) v += 1.1f * strong + .2f; if (cm >> mod12 (pc + 1) & 1 && ! scale) v += 1; } else if (pc == tones[1]) v -= .12f; else if (pc == c.root) v += .06f;
+                v += 1.6f * (s[(size_t) mod12 (pc + 1)] + s[(size_t) mod12 (pc - 1)]) / sum * std::min (1.f, .4f + (float) n[i].len);       // keep a semitone away from what the sample is playing
+                if (i + 1 == N) { if (close) v += pc == key.root ? -.7f : chord ? 0 : 1.2f; else if (form == 1 && pc == key.root) v += .5f; }
+                v += .022f * (p - target) * (p - target); if (! lift && ph > 0 && i < hook.size()) v += .42f * std::min (4, std::abs (p - hook[i]));       // the hook has to be recognisable when it returns
+                own[i * (size_t) span + (size_t) k] = v; const float noisy = v + (rnd() - .5f) * .75f;
+                for (int j = 0; j < span; ++j) { float b; int prev; if (i == 0) { if (j) break; prev = last; b = 0; } else { b = best[(i - 1) * (size_t) span + (size_t) j]; prev = lo + j; if (b > 1e8f) continue; }
+                    float m = 0; if (prev >= 0) { const int d = std::abs (p - prev); static const float leap[] = { .34f, 0, 0, .12f, .14f, .3f, 1.3f, .4f, .8f, .9f, 1.2f, 2, .7f }; m = d > 12 ? 2.5f : d == 0 && riff ? .06f : leap[d]; if (i == 0) m *= .5f; } if (b + m + noisy < best[i * (size_t) span + (size_t) k]) { best[i * (size_t) span + (size_t) k] = b + m + noisy; from[i * (size_t) span + (size_t) k] = j; } } } }
+        size_t k = (size_t) (std::min_element (best.end() - span, best.end()) - (best.end() - span)); std::vector<int> pitch (N); for (size_t i = N; i-- > 0;) { pitch[i] = lo + (int) k; cost += own[i * (size_t) span + k]; weight += 1; k = (size_t) std::max (0, from[i * (size_t) span + k]); }
+        if (ph == 0) hook = pitch; last = pitch.back(); for (size_t i = 0; i < N; ++i) out.push_back ({ n[i].at, std::min (n[i].len * (riff ? .8 : .95), total - n[i].at), pitch[i] + 12 * g.melodyOctave, n[i].accent ? .92f : i % 2 ? .74f : .8f });
+    }
+    if (costOut) { int seen = 0, hi = 0, low = 127; unsigned long long bits[2] = {}; for (auto& q : out) { bits[q.pitch >> 6] |= 1ull << (q.pitch & 63); hi = std::max (hi, q.pitch); low = std::min (low, q.pitch); } for (auto b : bits) while (b) { b &= b - 1; ++seen; } int same = 0; for (size_t i = 1; i < out.size(); ++i) same += out[i].pitch == out[i - 1].pitch;
+        *costOut = (float) (cost / std::max (1.0, weight)) + .25f * (float) std::max (0, 5 - seen) + .1f * (float) std::max (0, 7 - (hi - low)) + .8f * std::max (0.f, (float) same / (float) std::max<size_t> (1, out.size()) - (riff ? .4f : .22f)); }
+    return tidy (std::move (out));
+}
+
+std::vector<int> suggestMelodies (const Idea& I, const Key& key, const Harmony& H, const Groove& g, int batch, int count)
+{
+    struct C { float cost; int seed; std::vector<BeatNote> n; }; std::vector<C> all; for (int i = 0; i < 40; ++i) { C c; c.seed = batch * 40 + i + 1; c.n = writeMelody (I, key, H, g, c.seed, &c.cost); all.push_back (std::move (c)); }
+    std::stable_sort (all.begin(), all.end(), [] (const C& a, const C& b) { return a.cost < b.cost; }); std::vector<const C*> kept;
+    auto alike = [] (const C& a, const C& b) { int same = 0, na = 0, nb = 0; for (auto& x : a.n) { if (x.start >= 8) break; ++na; for (auto& y : b.n) if (std::abs (x.start - y.start) < .01 && x.pitch == y.pitch) { ++same; break; } } for (auto& y : b.n) nb += y.start < 8; return (float) same / (float) std::max (1, std::max (na, nb)); };      // only the hook matters to the ear
+    for (float limit : { .35f, .55f, .8f, 1.1f }) for (auto& c : all) { if ((int) kept.size() >= count) break; bool ok = true; for (auto* k : kept) if (k == &c || alike (*k, c) >= limit) { ok = false; break; } if (ok) kept.push_back (&c); }
+    std::vector<int> out; for (auto* k : kept) out.push_back (k->seed); return out;
 }
 }

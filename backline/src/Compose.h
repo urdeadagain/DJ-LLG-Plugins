@@ -49,16 +49,20 @@ void refreshFit (const Harmony&, Idea&);
 
 // ---- parts
 struct BeatNote { double start = 0, len = 1; int pitch = 60; float vel = .8f; };
-struct Groove { int chordPattern = 0, voicing = 0, bassPattern = 0, drumStyle = 0; bool kick = true; int octave = 0, bassOctave = 0; };
-struct Style { const char* name; int chordPattern, voicing, bassPattern, drumStyle; bool rich; };
+struct Groove { int chordPattern = 0, voicing = 0, bassPattern = 0, drumStyle = 0; bool kick = true; int octave = 0, bassOctave = 0; int melodyStyle = 0, melodyOctave = 0; };
+struct Style { const char* name; int chordPattern, voicing, bassPattern, drumStyle; bool rich; int melodyStyle; };
 extern const Style styles[]; int numStyles();
 extern const char* const chordPatterns[]; int numChordPatterns();
 extern const char* const voicings[];      int numVoicings();
 extern const char* const bassPatterns[];  int numBassPatterns();
 extern const char* const drumStyles[];    int numDrumStyles();
+extern const char* const melodyStyles[];  int numMelodyStyles();
 
 double partBeats (const Idea&);                                               // loop length of the written parts
 std::vector<BeatNote> writeChords (const Idea&, const Groove&);
 std::vector<BeatNote> writeBass   (const Idea&, const Key&, const Groove&);
 std::vector<BeatNote> writeDrums  (const Idea&, const Groove&);
+// A melody is fully described by its seed, so it adapts when a chord changes instead of being replaced
+std::vector<BeatNote> writeMelody (const Idea&, const Key&, const Harmony&, const Groove&, int seed, float* cost = nullptr);
+std::vector<int> suggestMelodies  (const Idea&, const Key&, const Harmony&, const Groove&, int batch, int count);      // seeds, best first
 }

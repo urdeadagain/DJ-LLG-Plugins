@@ -1,4 +1,6 @@
-The first test version of BackLine. Give it a loop, stem, vocal or full track, and it writes chords, bass and drums to fit.
+**New: melodies.** Once you have your chords, choose from seven types of melody and step through six at a time. They follow the chords and avoid notes that clash with your audio. Change a chord and the melody adjusts. Spread chords also sit a little lower, to leave room for it. Projects saved with 0.1.0 open with the melody turned off.
+
+BackLine is a test version. Give it a loop, stem, vocal or full track, and it writes chords, bass, melody and drums to fit.
 
 **Windows** (64-bit, 10 or 11): download `LLG_BackLine_Windows.zip`, unzip it and run `LLG_BackLine_Setup.exe`. If Windows warns you about an unknown publisher, choose **More info**, then **Run anyway**.
 
