@@ -13,6 +13,6 @@ Older projects still open, and keep their original drum pattern. Drum previews m
 Works in DAWs that load VST3 plugins, plus Logic Pro and GarageBand on Mac. For Pro Tools, use the standalone app. The user guide is in both zips. To check a download, compare it with `SHA256.txt`.
 
 **Good to know**
-- It passes plugin validation and our own tests on Windows and Mac, but hasn't been tried inside real DAWs or on much real music yet. Please open an issue to say how it goes.
+- It passes plugin validation and our own tests on Windows and Mac, and it works well in Ableton Live on Windows. It hasn't been tried in other DAWs, or in any DAW on a Mac, yet. Please open an issue to say how it goes.
 - The built-in sounds are simple previews. Drag the MIDI out to use your own.
 - Auto key can mix up a key and its relative, such as B minor and D major.

@@ -41,7 +41,7 @@ The [MidiRip user guide](docs/LLG%20MidiRip%20User%20Guide.pdf) covers installin
 - **Bass and drums** in several styles, from progressive house to funk, with fresh drum grooves on tap
 - **Plays along** with your DAW, then drag out MIDI or WAV
 
-This is a first test version and hasn't had much use on real music yet. The [BackLine user guide](backline/docs/LLG%20BackLine%20User%20Guide.pdf) covers installing, every control and fixing problems.
+This is a test version. It works well in Ableton Live on Windows, but hasn't been tried in other DAWs yet. The [BackLine user guide](backline/docs/LLG%20BackLine%20User%20Guide.pdf) covers installing, every control and fixing problems.
 
 ## Code signing policy
 
