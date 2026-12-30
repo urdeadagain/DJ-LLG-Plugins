@@ -5,7 +5,7 @@ Free, open-source music plugins for Windows and Mac, made by [DJ LLG](https://ww
 | Plugin | What it does | Download |
 |---|---|---|
 | **[MidiRip](#midirip)** | Turns your stems into MIDI | [Latest release](../../releases/latest) |
-| **[BackLine](#backline)** (test version) | Writes chords, bass, melodies and drums, with or without audio | [BackLine 0.1.0](../../releases/tag/backline-v0.1.0) |
+| **[BackLine](#backline)** (test version) | Writes chords, bass, melodies and drums, with or without audio | [BackLine 0.4.0](../../releases/tag/backline-v0.4.0) |
 
 Each plugin has one installer for Windows and one for Mac. They work in Ableton Live, FL Studio, Cubase, Studio One, Bitwig, REAPER, Reason and other DAWs that load VST3 plugins, and in Logic Pro and GarageBand on a Mac. Pro Tools can't load VST3 or Audio Unit plugins, so use the standalone app that comes with each one.
 
@@ -36,9 +36,9 @@ The [MidiRip user guide](docs/LLG%20MidiRip%20User%20Guide.pdf) covers installin
 - **Listens first:** finds the key and tempo of a loop, stem, vocal or full track
 - **Eight chord ideas** at a time, each showing how well it fits
 - **Change any chord:** swap, split, remove or add a passing chord
-- **Chords page** (coming in 0.4.0): write progressions without any audio, lock the chords you like and reroll the rest
-- **Melodies:** seven types, six at a time, written over your chords (coming in 0.4.0)
-- **Bass and drums** in several styles, from progressive house to funk, with fresh drum grooves on tap (coming in 0.4.0)
+- **Chords page**: write progressions without any audio, lock the chords you like and reroll the rest
+- **Melodies:** seven types, six at a time, written over your chords
+- **Bass and drums** in several styles, from progressive house to funk, with fresh drum grooves on tap
 - **Plays along** with your DAW, then drag out MIDI or WAV
 
 This is a first test version and hasn't had much use on real music yet. The [BackLine user guide](backline/docs/LLG%20BackLine%20User%20Guide.pdf) covers installing, every control and fixing problems.
