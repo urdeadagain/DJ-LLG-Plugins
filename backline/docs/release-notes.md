@@ -2,7 +2,9 @@ BackLine now has a **Chords** page that writes progressions from a key and a sty
 
 **Melodies** are new too, on both pages. Choose from seven types and step through six at a time. They follow your chords, and avoid notes that clash with your audio. Change a chord and the melody adjusts.
 
-Projects made in 0.1 still open, with the melody turned off.
+**Drums** now change too. Each style has its own grooves and kit, six at a time, with a Sparse to Full setting. They follow the bassline and the chord changes.
+
+Older projects still open, and keep their original drum pattern. Drum previews may sound a little different, because the kits are new. Projects made before melodies open with the melody turned off.
 
 **Windows** (64-bit, 10 or 11): download `LLG_BackLine_Windows.zip`, unzip it and run `LLG_BackLine_Setup.exe`. If Windows warns you about an unknown publisher, choose **More info**, then **Run anyway**.
 

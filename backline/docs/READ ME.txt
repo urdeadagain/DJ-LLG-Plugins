@@ -1,4 +1,4 @@
-LLG BackLine 0.3.0 (test version)  -  chords, bass, melodies and drums, with or without audio
+LLG BackLine 0.4.0 (test version)  -  chords, bass, melodies and drums, with or without audio
 
 Everything is explained in "LLG BackLine User Guide.pdf".
 
@@ -16,7 +16,7 @@ USE
 1. Add LLG BackLine to an AUDIO track. Press Record, then play your project. Or drop a file on it.
 2. Choose what the audio is in "Based on".
 3. Pick an idea. Click a chord to change it.
-4. Choose a type of melody and step through the six on offer. New writes six more.
+4. Choose a type of melody and step through the six on offer. New writes six more. The drums work the same way.
 5. Drag the MIDI or WAV to a track.
 No audio? Press Chords at the top to write progressions from a key and a style.
 

@@ -57,7 +57,7 @@ void transpose (Idea&, int semitones);
 
 // ---- parts
 struct BeatNote { double start = 0, len = 1; int pitch = 60; float vel = .8f; };
-struct Groove { int chordPattern = 0, voicing = 0, bassPattern = 0, drumStyle = 0; bool kick = true; int octave = 0, bassOctave = 0; int pedal = 0, tonic = 0; int melodyStyle = 0, melodyOctave = 0; };   // pedal: 0 off, 1 hold the key note, 2 hold each chord's root
+struct Groove { int chordPattern = 0, voicing = 0, bassPattern = 0, drumStyle = 0; bool kick = true; int octave = 0, bassOctave = 0; int pedal = 0, tonic = 0; int melodyStyle = 0, melodyOctave = 0; int busy = 2; };   // pedal: 0 off, 1 hold the key note, 2 hold each chord's root
 struct Style { const char* name; int chordPattern, voicing, bassPattern, drumStyle; bool rich; int melodyStyle; };
 extern const Style styles[]; int numStyles();
 extern const char* const chordPatterns[]; int numChordPatterns();
@@ -70,7 +70,11 @@ extern const char* const melodyStyles[];  int numMelodyStyles();
 double partBeats (const Idea&);                                               // loop length of the written parts
 std::vector<BeatNote> writeChords (const Idea&, const Groove&);
 std::vector<BeatNote> writeBass   (const Idea&, const Key&, const Groove&);
-std::vector<BeatNote> writeDrums  (const Idea&, const Groove&);
+extern const char* const busyNames[];     int numBusy();
+// Like melodies, a groove is described by its seed. It listens to the bassline and to where chords change. Seed 0 is the original fixed pattern
+std::vector<BeatNote> writeDrums  (const Idea&, const Groove&, const std::vector<BeatNote>& bass, int seed);
+std::vector<int> suggestDrums     (const Idea&, const Groove&, const std::vector<BeatNote>& bass, int batch, int count);
+std::vector<BeatNote> writeFirstDrums (const Idea&, const Groove&);
 // A melody is fully described by its seed, so it adapts when a chord changes instead of being replaced
 std::vector<BeatNote> writeMelody (const Idea&, const Key&, const Harmony&, const Groove&, int seed, float* cost = nullptr);
 std::vector<int> suggestMelodies  (const Idea&, const Key&, const Harmony&, const Groove&, int batch, int count);      // seeds, best first

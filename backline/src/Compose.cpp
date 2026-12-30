@@ -177,13 +177,12 @@ bool passingChord (const Harmony& H, const Key& key, Idea& I, int ix)
 }
 
 // ------------------------------------------------------------------ writing parts
-const Style styles[] = { { "Balearic prog", 5, 1, 2, 0, true, 0 }, { "Cyberfunk", 4, 0, 5, 1, true, 3 }, { "90s piano rave", 3, 2, 1, 2, false, 2 }, { "Deep house", 2, 0, 6, 1, true, 1 }, { "Uplifting trance", 6, 2, 2, 0, false, 4 }, { "Techno", 2, 0, 3, 3, false, 1 }, { "Chilled pads", 0, 1, 0, 4, true, 5 } };
+const Style styles[] = { { "Balearic prog", 5, 1, 2, 0, true, 0 }, { "Cyberfunk", 4, 0, 5, 1, true, 3 }, { "90s piano rave", 3, 2, 1, 2, false, 2 }, { "Deep house", 2, 0, 6, 6, true, 1 }, { "Uplifting trance", 6, 2, 2, 7, false, 4 }, { "Techno", 2, 0, 3, 3, false, 1 }, { "Chilled pads", 0, 1, 0, 4, true, 5 } };
 int numStyles() { return 7; }
 const char* const chordPatterns[] = { "Held", "Held, every bar", "Offbeat stabs", "House piano", "Funk stabs", "Rolling syncopation", "Trance gate", "Pulse 1/8", "Arp up", "Arp up and down" }; int numChordPatterns() { return 10; }
 const char* const pedals[] = { "No pedal", "Hold key note", "Hold chord roots" }; int numPedals() { return 3; }
 const char* const voicings[] = { "Close", "Open", "Big" }; int numVoicings() { return 3; }
 const char* const bassPatterns[] = { "Held root", "Offbeat", "Rolling 1/16", "Driving 1/8", "Octave bounce", "Funk line", "Deep pocket" }; int numBassPatterns() { return 7; }
-const char* const drumStyles[] = { "Progressive house", "French / cyberfunk", "Breakbeat", "Techno", "Laid back", "UK garage" }; int numDrumStyles() { return 6; }
 
 double partBeats (const Idea& I) { return I.beats < 32 ? I.beats * std::max (1.0, std::floor (32 / I.beats)) : I.beats; }     // always at least 8 bars, so fills land properly
 static const Chord* chordAt (const Idea& I, double b) { b = std::fmod (b, I.beats); for (auto& c : I.chords) if (b >= c.start - 1e-6 && b < c.start + c.len - 1e-6) return &c; return I.chords.empty() ? nullptr : &I.chords.back(); }
@@ -253,9 +252,10 @@ std::vector<BeatNote> writeBass (const Idea& I, const Key& key, const Groove& g)
     return tidy (std::move (out));
 }
 
-std::vector<BeatNote> writeDrums (const Idea& I, const Groove& g)
+// The six fixed patterns from before 0.4, kept so older projects sound the way they were left
+std::vector<BeatNote> writeFirstDrums (const Idea& I, const Groove& g)
 {   // General MIDI: 36 kick, 38 snare, 39 clap, 37 rim, 42 closed hat, 46 open hat, 70 shaker, 49 crash, 41/45/48 toms
-    std::vector<BeatNote> out; const int bars = (int) std::lround (partBeats (I) / 4), st = g.drumStyle; auto hit = [&] (int bar, double s, int p, float v) { out.push_back ({ bar * 4 + s / 4, p == 46 ? .4 : p == 49 ? 2 : .2, p, v }); };
+    std::vector<BeatNote> out; const int bars = (int) std::lround (partBeats (I) / 4), st = g.drumStyle == 6 ? 1 : g.drumStyle == 7 ? 0 : g.drumStyle; auto hit = [&] (int bar, double s, int p, float v) { out.push_back ({ bar * 4 + s / 4, p == 46 ? .4 : p == 49 ? 2 : .2, p, v }); };
     for (int b = 0; b < bars; ++b) { const bool end = b % 8 == 7, half = b % 4 == 3; const bool four = st == 0 || st == 1 || st == 3; if (b % 8 == 0 && st != 4) hit (b, 0, 49, .7f);
         if (g.kick) { if (four) { for (int k = 0; k < 4; ++k) if (! (end && k == 3)) hit (b, k * 4, 36, .98f); } else if (st == 2) { hit (b, 0, 36, .98f); hit (b, 2, 36, .8f); hit (b, 10, 36, .95f); if (b % 2) hit (b, 7, 36, .7f); } else if (st == 4) { hit (b, 0, 36, .9f); hit (b, 7, 36, .6f); hit (b, 10, 36, .84f); } else { hit (b, 0, 36, .98f); hit (b, 10, 36, .92f); if (b % 2) hit (b, 7, 36, .66f); } }
         const int back = st == 2 ? 38 : st == 4 ? 37 : 39; if (st != 3) { hit (b, 4, back, .9f); hit (b, 12, back, .92f); } else if (b % 2) hit (b, 12, 39, .7f); if (st == 1) hit (b, 12, 38, .55f);
@@ -266,6 +266,7 @@ std::vector<BeatNote> writeDrums (const Idea& I, const Groove& g)
         if (st == 4) for (int k = 0; k < 8; ++k) hit (b, k * 2 + (k % 2 ? .3 : 0), 42, k % 2 ? .36f : .5f);
         if (st == 5) { for (int k = 0; k < 4; ++k) { hit (b, k * 4 + 2, 46, .6f); hit (b, k * 4, 42, .5f); hit (b, k * 4 + 3.4, 42, .46f); } hit (b, 7.4, 37, .4f); hit (b, 14.4, 38, .3f); }
         if (end) { const int s = st == 4 ? 37 : 38; hit (b, 13, s, .5f); hit (b, 14, s, .66f); hit (b, 15, s, .82f); if (four) { hit (b, 12, 48, .7f); hit (b, 14, 45, .74f); hit (b, 15, 41, .8f); } } }
+    if (g.busy < 2) out.erase (std::remove_if (out.begin(), out.end(), [&] (auto& n) { return n.vel < (g.busy ? .42f : .6f); }), out.end()); if (g.busy > 2) for (int b = 0; b < bars; ++b) for (int s = 0; s < 16; ++s) if (st || g.busy > 3) out.push_back ({ b * 4 + s / 4.0, .2, st ? 70 : 42, s % 4 == 2 ? .5f : .3f });
     std::stable_sort (out.begin(), out.end(), [] (auto& a, auto& b) { return a.start < b.start; }); return out;
 }
 

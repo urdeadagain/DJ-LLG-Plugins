@@ -35,23 +35,50 @@ private:
             l[i] += in[0] * env * level; r[i] += in[1] * env * level; ++v.t;
         }
     }
+    // one kit per drum style, in the order of bl::drumStyles
+    struct Kit { double kickHz, kickSweep, kickDecay, kickClick, kickDrive, snareHz, snareTone, snareDecay, clapDecay, hatDecay, openDecay, metal, crush; };
+    static const Kit& kitOf (int i)
+    {
+        static const Kit k[] = {
+            { 47, 5.6, 11,  .25, 1.0, 185, .50, 19, 20, 75, 13, .15, 0 },       // progressive house: round and clean
+            { 52, 4.2, 14,  .45, 1.9, 205, .65, 15, 15, 62, 15, .35, .55 },     // French / cyberfunk: crunchy, squashed
+            { 58, 3.2, 15,  .60, 1.4, 228, .75, 13, 24, 52, 10, .25, .30 },     // breakbeat: woody and loose
+            { 43, 7.5, 8,   .55, 2.6, 170, .40, 26, 28, 95, 17, .70, .20 },     // techno: hard, long, metallic
+            { 49, 2.6, 13,  .08, 0.8, 172, .45, 17, 14, 60, 12, .05, .15 },     // laid back: soft
+            { 55, 3.8, 18,  .50, 1.2, 240, .55, 24, 26, 88, 18, .30, 0 },       // UK garage: short and snappy
+            { 45, 3.4, 9.5, .10, 1.1, 180, .40, 21, 17, 68, 12, .10, .10 },     // deep house: warm and subby
+            { 50, 8.5, 12,  .70, 1.7, 195, .45, 14, 13, 80, 11, .45, 0 } };     // trance: big click, bright
+        return k[juce::jlimit (0, 7, i)];
+    }
+    int kit = 0;
+public:
+    void setKit (int k) { kit = k; }
+private:
     void drum (Voice& v, float* l, float* r, int n)
     {
-        const double tau = juce::MathConstants<double>::twoPi;
+        const double tau = juce::MathConstants<double>::twoPi; const Kit& K = kitOf (kit); const auto sq = [] (double x) { return x - std::floor (x) < .5 ? 1.0 : -1.0; };
         for (int i = 0; i < n; ++i) {
             if (v.delay > 0) { --v.delay; continue; }
-            const double t = v.t++ / rate; v.seed = v.seed * 1664525u + 1013904223u; const float w = (float) (int) v.seed / 2147483648.f; const float hp = w - v.hp; v.hp = w; double x = 0, life = .5;
+            const double t = v.t++ / rate; v.seed = v.seed * 1664525u + 1013904223u; const float w = (float) (int) v.seed / 2147483648.f; const float hp = w - v.hp; v.hp = w; double x = 0, life = .5, pan = 0;
+            const auto metal = [&] { return (sq (t * 3215) + sq (t * 4337) + sq (t * 5479) + sq (t * 6791)) * .22; }; const auto conga = [&] (double f, double d) { return std::sin (tau * (f * t + .5 * (1 - std::exp (-t * 55)))) * std::exp (-t * d) * .5 + hp * .12 * std::exp (-t * 260); };
             switch (v.pitch) {
-                case 36: x = std::sin (tau * (47 * t + 5.6 * (1 - std::exp (-t * 38)))) * std::exp (-t * 11) * 1.15 + hp * .25 * std::exp (-t * 400); break;
-                case 38: x = std::sin (tau * (185 * t + 1.2 * (1 - std::exp (-t * 60)))) * std::exp (-t * 24) * .5 + hp * .34 * std::exp (-t * 19); break;
-                case 39: x = hp * .42 * (t < .024 ? std::exp (-std::fmod (t, .008) * 260) : std::exp (-(t - .024) * 20)); break;
-                case 37: x = std::sin (tau * 1720 * t) * std::exp (-t * 120) * .5 + hp * .1 * std::exp (-t * 200); break;
-                case 42: x = hp * .24 * std::exp (-t * 75); break;
-                case 46: x = hp * .24 * std::exp (-t * 13); break;
-                case 70: x = hp * .17 * juce::jmin (1.0, t / .012) * std::exp (-t * 48); break;
+                case 36: x = std::tanh (std::sin (tau * (K.kickHz * t + K.kickSweep * (1 - std::exp (-t * 38)))) * std::exp (-t * K.kickDecay) * (1 + K.kickDrive * .6)) * 1.12 + hp * K.kickClick * std::exp (-t * 400); life = .7; break;
+                case 38: x = std::sin (tau * (K.snareHz * t + 1.2 * (1 - std::exp (-t * 60)))) * std::exp (-t * 24) * K.snareTone + hp * .36 * std::exp (-t * K.snareDecay); break;
+                case 39: x = hp * .42 * (t < .024 ? std::exp (-std::fmod (t, .008) * 260) : std::exp (-(t - .024) * K.clapDecay)); break;
+                case 37: x = std::sin (tau * 1720 * t) * std::exp (-t * 120) * .5 + hp * .1 * std::exp (-t * 200); pan = -.3; break;
+                case 42: x = (hp * .24 * (1 - K.metal * .5) + metal() * K.metal * .65) * std::exp (-t * K.hatDecay); pan = .12; break;
+                case 46: x = (hp * .24 * (1 - K.metal * .5) + metal() * K.metal * .65) * std::exp (-t * K.openDecay); pan = .12; break;
+                case 51: x = (metal() * .17 + hp * .07) * std::exp (-t * 7); life = 1; pan = .3; break;
+                case 54: x = (hp * .13 + metal() * .14) * std::exp (-t * 26); pan = -.35; break;
+                case 56: x = (sq (t * 562) + sq (t * 845)) * .15 * (.35 * std::exp (-t * 11) + .65 * std::exp (-t * 60)); pan = .25; break;
+                case 62: x = conga (330, 42); pan = .35; break;
+                case 63: x = conga (300, 15); pan = .35; break;
+                case 64: x = conga (205, 13); pan = -.25; break;
+                case 75: x = std::sin (tau * 2480 * t) * std::exp (-t * 85) * .4; pan = -.35; break;
+                case 70: x = hp * .17 * juce::jmin (1.0, t / .012) * std::exp (-t * 48); pan = -.2; break;
                 case 49: x = hp * .22 * std::exp (-t * 2.6); life = 2; break;
                 default: { const double f = v.pitch == 41 ? 82 : v.pitch == 45 ? 110 : 146; x = std::sin (tau * (f * t + 1.6 * (1 - std::exp (-t * 30)))) * std::exp (-t * 12) * .7; } }
-            if (t > life) { v.on = false; return; } const float o = (float) x * v.vel * .62f; l[i] += o; r[i] += o;
+            if (t > life) { v.on = false; return; } if (K.crush > 0 && v.pitch != 36) x = x * (1 - K.crush) + std::tanh (x * 4) * .42 * K.crush; const float o = (float) x * v.vel * .62f; l[i] += o * (float) (1 - juce::jmax (0.0, pan)); r[i] += o * (float) (1 + juce::jmin (0.0, pan));
         }
     }
 };

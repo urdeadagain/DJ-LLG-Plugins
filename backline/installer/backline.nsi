@@ -5,7 +5,7 @@ SetCompressor /SOLID lzma
 !include nsDialogs.nsh
 !include LogicLib.nsh
 !define APP "LLG BackLine"
-!define VER "0.3.0"
+!define VER "0.4.0"
 !define UKEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\LLG BackLine"
 Name "${APP}"
 OutFile "..\out\LLG_BackLine_Setup.exe"
@@ -13,7 +13,7 @@ InstallDir "$PROGRAMFILES64\LLG BackLine"
 RequestExecutionLevel admin
 ManifestDPIAware true
 BrandingText "DJ LLG  |  www.djllg.com"
-VIProductVersion "0.3.0.0"
+VIProductVersion "0.4.0.0"
 VIAddVersionKey ProductName "${APP}"
 VIAddVersionKey CompanyName "DJ LLG"
 VIAddVersionKey FileDescription "${APP} Setup"

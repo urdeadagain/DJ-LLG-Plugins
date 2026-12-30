@@ -36,9 +36,9 @@ The [MidiRip user guide](docs/LLG%20MidiRip%20User%20Guide.pdf) covers installin
 - **Listens first:** finds the key and tempo of a loop, stem, vocal or full track
 - **Eight chord ideas** at a time, each showing how well it fits
 - **Change any chord:** swap, split, remove or add a passing chord
-- **Chords page** (coming in 0.3.0): write progressions without any audio, lock the chords you like and reroll the rest
-- **Melodies:** seven types, six at a time, written over your chords (coming in 0.3.0)
-- **Bass and drums** in several styles, from progressive house to funk
+- **Chords page** (coming in 0.4.0): write progressions without any audio, lock the chords you like and reroll the rest
+- **Melodies:** seven types, six at a time, written over your chords (coming in 0.4.0)
+- **Bass and drums** in several styles, from progressive house to funk, with fresh drum grooves on tap (coming in 0.4.0)
 - **Plays along** with your DAW, then drag out MIDI or WAV
 
 This is a first test version and hasn't had much use on real music yet. The [BackLine user guide](backline/docs/LLG%20BackLine%20User%20Guide.pdf) covers installing, every control and fixing problems.

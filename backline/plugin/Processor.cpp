@@ -37,7 +37,7 @@ void BackLineProcessor::processBlock (AudioBuffer<float>& b, MidiBuffer& midi)
     if (alone) b.clear();
 
     SpinLock::ScopedTryLockType l (liveLock); if (! l.isLocked() || ! live || live->beats <= 0 || n > mixL.getNumSamples()) { synced = false; return; }
-    const auto& L = *live; const bool daw = hostPlaying && L.withDaw && ! armed && ! playing; synced = daw; const double bps = (daw && hostBpm > 0 ? hostBpm.load() : L.bpm) / 60 / rate; double b0 = daw ? ppq - L.ref : pos.load(); const double sk = seekTo.exchange (-1); if (! daw && sk >= 0) b0 = sk;
+    const auto& L = *live; synth.setKit (L.kit); const bool daw = hostPlaying && L.withDaw && ! armed && ! playing; synced = daw; const double bps = (daw && hostBpm > 0 ? hostBpm.load() : L.bpm) / 60 / rate; double b0 = daw ? ppq - L.ref : pos.load(); const double sk = seekTo.exchange (-1); if (! daw && sk >= 0) b0 = sk;
     const bool run = daw || playing; auto flush = [&] { for (auto& o : offs) midi.addEvent (MidiMessage::noteOff (o.ch, o.pitch), 0); offs.clear(); };
     if (! run || std::abs (b0 - expect) > .02) { synth.release(); flush(); } const double b1 = b0 + n * bps; expect = run ? b1 : -1;
     // note-offs that fall inside this block
@@ -133,14 +133,17 @@ void BackLineProcessor::rewrite()
     static const int bars[] = { 4, 8, 0 }; static const double slots[] = { 2, 4, 8 }; bl::Shape s; s.loopBars = bars[jlimit (0, 2, set.loop)]; s.slotBeats = slots[jlimit (0, 2, set.rate)]; s.style = set.style; s.seed = set.seed; ideas = bl::suggest (harmony, key(), s, 8); history.clear();
     if (ideas.empty()) { idea = {}; chosen = -1; status = "No notes found to work with. Try a different source"; grooveChanged(); return; } status = "Pick an idea, then click any chord to change it"; choose (0);
 }
-void BackLineProcessor::choose (int i) { if (! isPositiveAndBelow (i, (int) ideas.size())) return; if (chordsPage && ready()) remember(); else history.clear(); chosen = i; idea = ideas[(size_t) i]; melodies.clear(); grooveChanged(); }
+void BackLineProcessor::choose (int i) { if (! isPositiveAndBelow (i, (int) ideas.size())) return; if (chordsPage && ready()) remember(); else history.clear(); chosen = i; idea = ideas[(size_t) i]; melodies.clear(); if (drumAuto) drum = i % 6; grooveChanged(); }
 
 // ------------------------------------------------------------------ the Chords page
 void BackLineProcessor::setGrooveFromStyle() { auto& s = bl::styles[set.style]; auto& g = set.groove; g.chordPattern = s.chordPattern; g.voicing = s.voicing; g.bassPattern = s.bassPattern; g.drumStyle = s.drumStyle; g.melodyStyle = s.melodyStyle; }
 void BackLineProcessor::chooseMelody (int i) { if (isPositiveAndBelow (i, (int) melodies.size())) { melody = i; grooveChanged(); } }
 void BackLineProcessor::moreMelodies() { ++melodyBatch; melodies.clear(); grooveChanged(); }
 void BackLineProcessor::melodyStyleChanged() { melodies.clear(); grooveChanged(); }
-void BackLineProcessor::swapPages() { std::swap (melodies, other.melodies); std::swap (melody, other.melody); std::swap (melodyBatch, other.melodyBatch); std::swap (ideas, other.ideas); std::swap (history, other.history); std::swap (idea, other.idea); std::swap (chosen, other.chosen); std::swap (set.root, other.root); std::swap (set.scale, other.scale); std::swap (set.loop, other.loop); std::swap (set.rate, other.rate); std::swap (set.style, other.style); std::swap (set.seed, other.seed); std::swap (set.groove, other.groove); chordsPage = ! chordsPage; }
+void BackLineProcessor::chooseDrums (int i) { if (isPositiveAndBelow (i, (int) grooves.size())) { drum = i; drumAuto = false; grooveChanged(); } }
+void BackLineProcessor::moreDrums() { ++drumBatch; grooves.clear(); drum = 0; drumAuto = false; grooveChanged(); }
+void BackLineProcessor::drumStyleChanged() { grooves.clear(); drum = 0; drumAuto = false; grooveChanged(); }
+void BackLineProcessor::swapPages() { std::swap (grooves, other.grooves); std::swap (drum, other.drum); std::swap (drumBatch, other.drumBatch); std::swap (drumAuto, other.drumAuto); std::swap (melodies, other.melodies); std::swap (melody, other.melody); std::swap (melodyBatch, other.melodyBatch); std::swap (ideas, other.ideas); std::swap (history, other.history); std::swap (idea, other.idea); std::swap (chosen, other.chosen); std::swap (set.root, other.root); std::swap (set.scale, other.scale); std::swap (set.loop, other.loop); std::swap (set.rate, other.rate); std::swap (set.style, other.style); std::swap (set.seed, other.seed); std::swap (set.groove, other.groove); chordsPage = ! chordsPage; }
 void BackLineProcessor::showPage (bool chords)
 {
     if (chords == chordsPage || busy() || armed) return; play (false); pos = 0; const int root = set.root, scale = set.scale; const bool known = heard != nullptr; swapPages();
@@ -170,10 +173,11 @@ void BackLineProcessor::undo() { if (history.empty()) return; idea = history.bac
 void BackLineProcessor::grooveChanged()
 {
     auto g = set.groove; g.tonic = set.root; if (! chordsPage) g.pedal = 0;
-    if (ready()) { parts[0] = bl::writeChords (idea, g); parts[1] = bl::writeBass (idea, key(), g); parts[2] = bl::writeDrums (idea, g);
+    if (ready()) { parts[0] = bl::writeChords (idea, g); parts[1] = bl::writeBass (idea, key(), g); if (grooves.empty()) grooves = bl::suggestDrums (idea, g, parts[1], drumBatch, 6);
+        parts[2] = bl::writeDrums (idea, g, parts[1], grooves[(size_t) jlimit (0, (int) grooves.size() - 1, drum)]);
         if (melodies.empty()) { melodies = bl::suggestMelodies (idea, key(), hears(), g, melodyBatch, 6); melody = 0; }
         if (isPositiveAndBelow (melody, (int) melodies.size())) parts[3] = bl::writeMelody (idea, key(), hears(), g, melodies[(size_t) melody]); else parts[3].clear(); } else for (auto& p : parts) p.clear();
-    auto q = std::make_shared<Live>(); for (int i = 0; i < 4; ++i) if (set.on[i]) q->parts[i] = parts[i]; q->beats = ready() ? bl::partBeats (idea) : 4; q->bpm = tempo(); if (chordsPage) q->end = q->beats; else { q->origin = origin; q->ref = refPpq; q->audio = audio; q->end = jmax (1.0, (seconds - origin) / 60 * q->bpm); } q->withDaw = set.withDaw; q->midiOut = set.midiOut; for (int i = 0; i < 5; ++i) q->level[i] = std::pow (set.level[i] / 80.f, 2.f); q->pump = set.pump / 100.f;
+    auto q = std::make_shared<Live>(); for (int i = 0; i < 4; ++i) if (set.on[i]) q->parts[i] = parts[i]; q->beats = ready() ? bl::partBeats (idea) : 4; q->bpm = tempo(); if (chordsPage) q->end = q->beats; else { q->origin = origin; q->ref = refPpq; q->audio = audio; q->end = jmax (1.0, (seconds - origin) / 60 * q->bpm); } q->withDaw = set.withDaw; q->midiOut = set.midiOut; for (int i = 0; i < 5; ++i) q->level[i] = std::pow (set.level[i] / 80.f, 2.f); q->pump = set.pump / 100.f; q->kit = set.groove.drumStyle;
     { SpinLock::ScopedLockType l (liveLock); std::swap (live, q); } sendChangeMessage();
 }
 void BackLineProcessor::play (bool p) { if (p && ! ready() && (! audio || chordsPage)) return; playing = p; sendChangeMessage(); }
@@ -189,7 +193,7 @@ File BackLineProcessor::makeMidi (int part, File t)
 }
 File BackLineProcessor::makeWav (int part)
 {   // plays the loop twice and keeps the second pass, so reverb-free tails wrap and the file loops cleanly
-    if (! isPositiveAndBelow (part, 4) || parts[part].empty()) return {}; auto t = outFile ("WAV", exportName(), part, ".wav"); const double sr = 44100, beats = bl::partBeats (idea), bps = tempo() / 60 / sr; const int len = roundToInt (beats / bps), B = 512; PartSynth s; s.prepare (sr); AudioBuffer<float> out (2, len * 2 + B); out.clear();
+    if (! isPositiveAndBelow (part, 4) || parts[part].empty()) return {}; auto t = outFile ("WAV", exportName(), part, ".wav"); const double sr = 44100, beats = bl::partBeats (idea), bps = tempo() / 60 / sr; const int len = roundToInt (beats / bps), B = 512; PartSynth s; s.prepare (sr); s.setKit (set.groove.drumStyle); AudioBuffer<float> out (2, len * 2 + B); out.clear();
     for (int i = 0; i < len * 2; i += B) { const double b0 = i * bps, b1 = (i + B) * bps; for (auto& q : parts[part]) { double at = q.start + std::ceil ((b0 - q.start) / beats - 1e-9) * beats; if (at >= b0 - 1e-9 && at < b1) s.start ((PartSynth::Part) part, q.pitch, q.vel, q.len / bps / sr, jlimit (0, B - 1, (int) ((at - b0) / bps))); } s.render ((PartSynth::Part) part, out.getWritePointer (0, i), out.getWritePointer (1, i), B); }
     if (part != 2) for (int i = 0; i < len; ++i) { const float g = pumpGain (i * bps, set.pump / 100.f); for (int c = 0; c < 2; ++c) out.getWritePointer (c)[len + i] *= g; } const float pk = out.getMagnitude (len, len); if (pk > 0) out.applyGain (len, len, .7f / pk);
     t.deleteFile(); auto os = t.createOutputStream(); if (! os) return {}; WavAudioFormat w; std::unique_ptr<AudioFormatWriter> wr (w.createWriterFor (os.get(), sr, 2, 24, {}, 0)); if (! wr) return {}; os.release(); wr->writeFromAudioSampleBuffer (out, len, len); return t;
@@ -198,20 +202,22 @@ File BackLineProcessor::makeWav (int part)
 // ------------------------------------------------------------------ project state
 static void savePage (ValueTree& v, const Page& p)
 {
-    auto put = [&] (const char* k, const var& x) { v.setProperty (k, x, nullptr); }; auto& g = p.groove; put ("root", p.root); put ("scale", p.scale); put ("loop", p.loop); put ("rate", p.rate); put ("style", p.style); put ("seed", p.seed); put ("cp", g.chordPattern); put ("vo", g.voicing); put ("bp", g.bassPattern); put ("ds", g.drumStyle); put ("kick", g.kick); put ("oct", g.octave); put ("boct", g.bassOctave); put ("ped", g.pedal); put ("chosen", p.chosen); put ("ms", g.melodyStyle); put ("moct", g.melodyOctave); put ("mbatch", p.melodyBatch); put ("mpick", p.melody); { StringArray a; for (int m : p.melodies) a.add (String (m)); put ("melodies", a.joinIntoString (" ")); }
+    auto put = [&] (const char* k, const var& x) { v.setProperty (k, x, nullptr); }; auto& g = p.groove; put ("root", p.root); put ("scale", p.scale); put ("loop", p.loop); put ("rate", p.rate); put ("style", p.style); put ("seed", p.seed); put ("cp", g.chordPattern); put ("vo", g.voicing); put ("bp", g.bassPattern); put ("ds", g.drumStyle); put ("kick", g.kick); put ("oct", g.octave); put ("boct", g.bassOctave); put ("ped", g.pedal); put ("chosen", p.chosen); put ("busy", g.busy); put ("dbatch", p.drumBatch); put ("dpick", p.drum); put ("dauto", p.drumAuto); { StringArray a; for (int m : p.grooves) a.add (String (m)); put ("grooves", a.joinIntoString (" ")); } put ("ms", g.melodyStyle); put ("moct", g.melodyOctave); put ("mbatch", p.melodyBatch); put ("mpick", p.melody); { StringArray a; for (int m : p.melodies) a.add (String (m)); put ("melodies", a.joinIntoString (" ")); }
     auto save = [&] (const bl::Idea& I, const char* tag) { ValueTree t (tag); t.setProperty ("beats", I.beats, nullptr).setProperty ("fit", I.fit, nullptr); String c, k; for (auto& q : I.chords) { c << q.start << " " << q.len << " " << q.root << " " << q.type << " "; k << (q.locked ? "1" : "0"); } t.setProperty ("c", c, nullptr).setProperty ("locks", "k" + k, nullptr); v.appendChild (t, nullptr); }; save (p.idea, "Now"); for (auto& I : p.ideas) save (I, "Idea");
 }
 static Page loadPage (const ValueTree& v)
 {
     Page p; auto& g = p.groove; auto num = [&] (const char* k, int lo, int hi) { return jlimit (lo, hi, (int) v[k]); };
     p.root = num ("root", 0, 11); p.scale = num ("scale", 1, rip::numScales() - 1); p.loop = num ("loop", 0, 2); p.rate = num ("rate", 0, 2); p.style = num ("style", 0, bl::numStyles() - 1); p.seed = num ("seed", 0, 1 << 20); g.chordPattern = num ("cp", 0, bl::numChordPatterns() - 1); g.voicing = num ("vo", 0, bl::numVoicings() - 1); g.bassPattern = num ("bp", 0, bl::numBassPatterns() - 1); g.drumStyle = num ("ds", 0, bl::numDrumStyles() - 1); g.kick = v["kick"]; g.octave = num ("oct", -1, 1); g.bassOctave = num ("boct", -1, 1); g.pedal = num ("ped", 0, bl::numPedals() - 1);
+    if (v.hasProperty ("grooves")) { g.busy = num ("busy", 0, bl::numBusy() - 1); p.drumBatch = num ("dbatch", 0, 1 << 20); p.drumAuto = v["dauto"]; for (auto& t : StringArray::fromTokens (v["grooves"].toString(), " ", "")) if (t.isNotEmpty() && p.grooves.size() < 6) p.grooves.push_back (t.getIntValue()); p.drum = num ("dpick", 0, 5); if (p.drum >= (int) p.grooves.size()) p.drum = 0; }
+    else { p.grooves = { 0, 1, 2, 3, 4, 5 }; p.drumAuto = false; }      // from before 0.4: keep the pattern it was saved with, and offer five new ones
     g.melodyStyle = num ("ms", 0, bl::numMelodyStyles() - 1); g.melodyOctave = num ("moct", -1, 1); p.melodyBatch = num ("mbatch", 0, 1 << 20); for (auto& t : StringArray::fromTokens (v["melodies"].toString(), " ", "")) if (t.isNotEmpty() && p.melodies.size() < 6) p.melodies.push_back (t.getIntValue()); p.melody = jlimit (0, 5, (int) v["mpick"]); if (p.melody >= (int) p.melodies.size()) p.melody = 0;
     for (auto t : v) { if (! t.hasType ("Now") && ! t.hasType ("Idea")) continue; bl::Idea I; I.beats = jlimit (1.0, 8192.0, (double) t["beats"]); I.fit = t["fit"]; const auto locks = t["locks"].toString().substring (1); auto w = StringArray::fromTokens (t["c"].toString().trim(), " ", ""); for (int i = 0; i + 3 < w.size(); i += 4) I.chords.push_back ({ w[i].getDoubleValue(), jmax (.25, w[i + 1].getDoubleValue()), jlimit (0, 11, w[i + 2].getIntValue()), jlimit (0, bl::numTypes() - 1, w[i + 3].getIntValue()), locks[i / 4] == '1' }); if (I.chords.empty()) continue; if (t.hasType ("Now")) p.idea = I; else p.ideas.push_back (I); }
     p.chosen = num ("chosen", -1, (int) p.ideas.size() - 1); return p;
 }
 void BackLineProcessor::getStateInformation (MemoryBlock& m)
 {   // the audio page keeps the layout version 0.1 used, so older projects open and the Chords page simply sits beside it
-    ValueTree v ("BackLine"), w ("ChordsPage"); auto& s = set; auto put = [&] (const char* k, const var& x) { v.setProperty (k, x, nullptr); }; const Page here { ideas, {}, idea, chosen, s.root, s.scale, s.loop, s.rate, s.style, s.seed, s.groove, melodies, melody, melodyBatch }; savePage (v, chordsPage ? other : here); savePage (w, chordsPage ? here : other); v.appendChild (w, nullptr);
+    ValueTree v ("BackLine"), w ("ChordsPage"); auto& s = set; auto put = [&] (const char* k, const var& x) { v.setProperty (k, x, nullptr); }; const Page here { ideas, {}, idea, chosen, s.root, s.scale, s.loop, s.rate, s.style, s.seed, s.groove, melodies, melody, melodyBatch, grooves, drum, drumBatch, drumAuto }; savePage (v, chordsPage ? other : here); savePage (w, chordsPage ? here : other); v.appendChild (w, nullptr);
     put ("page", chordsPage); put ("colour", s.colour); put ("source", s.source); put ("autoKey", s.autoKey); put ("host", s.followHost); put ("daw", s.withDaw); put ("mout", s.midiOut); put ("bpm", s.bpm); put ("shift", s.shift); put ("pump", s.pump); for (int i = 0; i < 5; ++i) put (("lv" + std::to_string (i)).c_str(), s.level[i]); for (int i = 0; i < 4; ++i) put (("on" + std::to_string (i)).c_str(), s.on[i]);
     put ("file", sourceFile.getFullPathName()); put ("name", sourceName); put ("rec", recPpq); put ("ref", refPpq); MemoryOutputStream z (m, false); v.writeToStream (z);
 }
